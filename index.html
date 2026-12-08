@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#111111">
-<title>マルチプロンプター — Staff版</title>
+<title>楽曲作成 — Staff版</title>
 </head>
 <style>
 *{-webkit-box-sizing:border-box;box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
@@ -311,114 +311,19 @@ input[type=text],input[type=number],textarea{font-size:15px;padding:9px 11px;}
 </style>
 
 <div id="app">
+  <div id="staff-title" style="font-size:17px;font-weight:800;color:#fff;padding:12px 14px 4px;">楽曲作成 <span style="font-size:11px;font-weight:500;color:#777;">Staff版</span></div>
 
   <!-- 曲管理 -->
-
-  <!-- セットリスト -->
-  <!-- プロンプター -->
-  <div id="tab-prompter" class="section">
-    <div id="prompter-title" style="font-size:17px;font-weight:800;color:#fff;padding:4px 2px 8px;">プロンプター <span style="font-size:11px;font-weight:500;color:#777;">Staff版</span></div>
-    <div class="row" id="prompter-menu">
-      <button class="btn" style="flex:1;" onclick="newPrompterDoc()">&#43; 新規セットリストを作成</button>
-      <label class="btn" style="flex:1;text-align:center;cursor:pointer;">&#128194; セットリストを開く<input type="file" accept=".json" multiple style="display:none;" onchange="openDocFiles(this)"/></label>
-      <label class="btn" style="flex:1;text-align:center;cursor:pointer;">&#127925; JSONファイルを開く<input type="file" accept=".json" multiple style="display:none;" onchange="docAddSongsFromJson(this)"/></label>
+  <div id="tab-songs" class="section">
+    <div class="file-banner">
+      <span class="fname" id="song-file-name">（曲 0件）</span>
+      <label class="btn small" style="cursor:pointer;">&#128194; JSONファイルを読み込み<input type="file" accept=".json" multiple style="display:none;" onchange="openSongFiles(this)"/></label>
+      <button class="btn small dashed" onclick="clearSongs()">クリア</button>
     </div>
-    <div id="prompter-doc-tabs"></div>
-    <div id="prompter-sl-info" style="font-size:13px;color:#ccc;padding:5px 4px;background:rgba(255,255,255,.05);border-radius:6px;margin-top:6px;margin-bottom:2px;min-height:24px;display:flex;align-items:center;gap:6px;"><span style="color:#666;font-size:11px;">📂</span><span id="prompter-sl-info-text" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">セットリストを新規作成するか、JSONを開いてください</span></div>
-    <div id="doc-panel" style="display:none;flex-direction:column;gap:6px;margin-top:4px;">
-      <input type="text" id="doc-name" placeholder="セットリスト名" oninput="renameActiveDoc(this.value)"/>
-      <div class="row">
-        <button class="btn success" style="flex:1;" onclick="docSaveJson()">&#128190; JSONで保存</button>
-        <button class="btn" style="flex:1;" onclick="docSavePptx()" title="PowerPoint等で開けるpptxで書き出す">&#128196; pptx</button>
-      </div>
-      <div class="row" id="doc-bulk-row" style="display:none;">
-        <button class="btn small" style="flex:1;" onclick="docSaveAllJson()">&#128190; 開いている全てを一括保存</button>
-        <button class="btn small" style="flex:1;" onclick="docSaveAllPptx()">&#128196; 全てをpptx</button>
-      </div>
-      <button class="btn dashed" style="width:100%;padding:6px;" onclick="newSetlistSong()">&#43; 新しい曲を作成</button>
-      <button class="btn dashed" onclick="prompterAddEmptyStart()" style="width:100%;padding:6px;">&#43; 曲名のみ追加</button>
-      <div id="prompter-add-empty-row" style="display:none;gap:6px;flex-wrap:wrap;">
-        <input id="prompter-add-empty-track" type="number" placeholder="#" style="width:50px;flex-shrink:0;" min="1"/>
-        <input id="prompter-add-empty-input" type="text" placeholder="曲名（必須）" style="flex:2 1 130px;min-width:0;"/>
-        <input id="prompter-add-empty-artist" type="text" placeholder="アーティスト名（任意）" style="flex:1 1 110px;min-width:0;"/>
-        <button class="btn small" onclick="prompterAddEmptyConfirm()">追加</button>
-        <button class="btn small" onclick="prompterAddEmptyCancel()">✕</button>
-      </div>
-    </div>
-
-    <!-- 音源セクション -->
-    <div id="audio-section">
-      <div style="font-size:12px;color:#777;padding:2px 0 4px;">&#127925; 曲順・音源（&#9776;ドラッグか&#9650;&#9660;で並び替え）</div>
-      <div id="audio-bulk-row">
-        <label class="btn small" style="cursor:pointer;background:rgba(80,120,255,.15);border-color:rgba(80,140,255,.3);color:#88f;">
-          &#128194; 音源ファイル読み込み<input type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.flac,.ogg,.opus,.mp4" multiple style="display:none;" onchange="audioBulkAssign(this);"/>
-        </label>
-        <span class="audio-hint">ファイル名先頭の数字 = トラック番号</span>
-      </div>
-      <div id="audio-list"></div>
-      <div id="audio-player">
-        <div class="ap-row">
-          <button class="ap-ctrl" onclick="audioPrevTrack()" title="前">&#9198;</button>
-          <button class="ap-ctrl" onclick="audioStop()" title="停止">&#9209;</button>
-          <button class="ap-ctrl play" id="ap-play-btn" onclick="audioToggle()">&#9654;</button>
-          <button class="ap-ctrl" onclick="audioNextTrack()" title="次">&#9197;</button>
-          <button class="ap-ctrl" id="ap-loop-btn" onclick="audioToggleLoop()" title="ループ" style="font-size:12px;">&#8635;</button>
-          <input type="range" id="ap-seek" min="0" max="100" value="0" step="0.1"
-            oninput="audioSeek(this.value)" onkeydown="event.preventDefault();" tabindex="-1"/>
-          <span id="ap-time">0:00 / 0:00</span>
-        </div>
-        <div class="ap-row" style="padding:2px 0 0;">
-          <span id="ap-title" style="font-size:11px;color:#666;">&#8212;</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- ★ Fix3: 曲ジャンプ検索 -->
-    <div style="position:relative;">
-      <input type="text" id="song-jump-input" placeholder="&#128269; 楽曲を選択" oninput="onJumpInput()" onfocus="showJumpResults()" style="padding-left:12px;"/>
-      <div id="song-jump-results" style="display:none;position:absolute;top:100%;left:0;right:0;z-index:500;background:#1e1e1e;border:1px solid #444;border-radius:8px;margin-top:2px;overflow:hidden;max-height:200px;overflow-y:auto;"></div>
-    </div>
-    <div class="opt-row">
-      <label class="opt-label">次ページをプレビュー表示</label>
-      <label class="toggle-switch"><input type="checkbox" id="next-preview-toggle" checked onchange="toggleNextPreview(this.checked)"/><span class="toggle-slider"></span></label>
-    </div>
-    <div class="opt-row">
-      <label class="opt-label">現在ページのフォントサイズ <span id="font-scale-label" style="color:#fff;font-weight:700;">100%</span></label>
-      <div style="display:flex;gap:6px;align-items:center;">
-        <button class="btn small" onclick="changePageFontScale(-0.05)" style="font-size:16px;padding:2px 10px;font-weight:700;">−</button>
-        <button class="btn small dashed" onclick="changePageFontScale(0)" style="font-size:11px;padding:2px 8px;">リセット</button>
-        <button class="btn small" onclick="changePageFontScale(0.05)" style="font-size:16px;padding:2px 10px;font-weight:700;">＋</button>
-      </div>
-    </div>
-    <div class="song-display">
-      <div class="page-show" id="page-show" style="position:relative;">
-        <button class="fs-open-btn" onclick="openPrompterFS()">&#9974; 全画面</button>
-        <div id="page-text" style="text-align:center;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .15s;"></div>
-        <div class="page-info-badge" id="page-badge"></div>
-      </div>
-      <div class="next-row hidden" id="next-row">
-        <div class="next-row-label">NEXT</div>
-        <div class="next-row-text" id="next-row-text" style="font-size:15px;"></div>
-      </div>
-      <div class="tbar-wrap"><div class="tbar-fill" id="tbar" style="width:0%;"></div></div>
-    </div>
-    <div class="pbar"><div class="pbar-fill" id="pbar-fill" style="width:0%;"></div></div>
-    <div class="ctrl-row">
-      <button class="ctrl-btn" onclick="prevPage()">&#8592;</button>
-      <button class="ctrl-btn" id="play-btn" onclick="togglePlay()">&#9654;</button>
-      <button class="ctrl-btn" onclick="nextPage()">&#8594;</button>
-    </div>
-    <button class="ctrl-btn" style="width:100%;font-size:14px;padding:10px;" onclick="resetP()">最初に戻る</button>
-  </div>
-</div>
-
-<!-- セットリスト 曲詳細モーダル（歌詞一括入力・JSON保存を除く曲管理画面を表示） -->
-<div id="sl-song-detail-modal">
-  <div id="sl-song-detail-head">
-    <span style="flex:1;font-size:15px;font-weight:700;color:#ddd;">&#128220; 曲の詳細</span>
-  </div>
-  <div id="sl-song-detail-body">
-    <div id="song-edit-form" style="display:flex;flex-direction:column;gap:12px;">
+    <div id="song-list" style="display:flex;flex-direction:column;gap:5px;"></div>
+    <button class="btn dashed" onclick="newSong()" style="width:100%;padding:9px;">+ 新しい曲を追加</button>
+    <div id="song-edit-form-home"></div>
+    <div id="song-edit-form" style="display:none;flex-direction:column;gap:12px;border-top:1px solid #333;padding-top:12px;">
       <div class="row">
         <input type="text" id="song-title" placeholder="曲名" style="flex:1;"/>
         <input type="text" id="song-artist" placeholder="アーティスト名" style="flex:1;"/>
@@ -478,60 +383,15 @@ input[type=text],input[type=number],textarea{font-size:15px;padding:9px 11px;}
       </div>
       <div id="page-list"></div>
       <div class="row">
-        <button class="btn primary" id="song-save-download-btn" style="display:none;flex:1;" onclick="saveSongAndDownload()">&#128190; JSONで保存</button>
+        <button class="btn primary" id="song-save-download-btn" style="flex:1;" onclick="saveSongAndDownload()">&#128190; JSONで保存</button>
         <button class="btn" id="song-save-pptx-btn" onclick="saveSongAsPptx()" title="PowerPoint等で開けるpptxを書き出す">&#128196; pptx</button>
-        <button class="btn" id="song-save-only-btn" style="flex:1;" onclick="saveSongOnly()">&#128190; 保存して閉じる</button>
-        <button class="btn danger" id="song-cancel-btn" onclick="cancelSongEdit()">閉じる</button>
+        <button class="btn" id="song-save-only-btn" onclick="saveSongOnly()">保存のみ</button>
+        <button class="btn danger" id="song-cancel-btn" onclick="cancelSongEdit()">×</button>
       </div>
     </div>
   </div>
-</div>
 
-<!-- フルスクリーン -->
-<div id="fs">
-  <button id="fs-close" onclick="closeFS()">&#10005; 閉じる</button>
-  <div id="fs-info"></div><div id="fs-dur-label"></div>
-  <div id="fs-song-badge"></div>
-  <div id="fs-prog-bar"><div id="fs-prog-fill" style="width:0%;"></div></div>
-  <div id="fs-main">
-    <div id="fs-lyrics">
-      <div id="fs-content">
-        <div id="fs-text"></div>
-        <div id="fs-interlude"><div id="fs-interlude-icon">&#9835;</div><div id="fs-interlude-label">間奏</div></div>
-        <div id="fs-title-screen"><div class="ts-label">NEXT SONG</div><div class="ts-title" id="fs-ts-title"></div><div class="ts-artist" id="fs-ts-artist"></div><div class="ts-members" id="fs-ts-members" style="margin-top:8px;"></div><div style="font-size:14px;color:rgba(255,255,255,.3);margin-top:8px;">→ で次の曲へ</div></div>
-      </div>
-    </div>
-    <div id="fs-next-row" class="hidden"><div id="fs-next-label">NEXT</div><div id="fs-next-text"></div></div>
-  </div>
-  <div id="fs-tbar"><div id="fs-tfill" style="width:0%;height:100%;"></div></div>
-  <div id="fs-audio-bar">
-    <div class="fs-ap-row">
-      <button class="fs-ap-ctrl" onclick="audioPrevTrack()">&#9198;</button>
-      <button class="fs-ap-ctrl" onclick="audioStop()">&#9209;</button>
-      <button class="fs-ap-ctrl play" id="fs-ap-play-btn" onclick="audioToggle()">&#9654;</button>
-      <button class="fs-ap-ctrl" onclick="audioNextTrack()">&#9197;</button>
-      <button class="fs-ap-ctrl" id="fs-ap-loop-btn" onclick="audioToggleLoop()" title="ループ">&#8635;</button>
-      <input type="range" id="fs-ap-seek" min="0" max="100" value="0" step="0.1"
-        oninput="audioSeek(this.value)" onkeydown="event.preventDefault();" tabindex="-1"/>
-      <span id="fs-ap-time">0:00 / 0:00</span>
-    </div>
-    <div class="fs-ap-info-row">
-      <span id="fs-ap-fname"></span>
-      <span id="fs-ap-timing"></span>
-    </div>
-  </div>
-  <div id="fs-status-bar">
-    <div id="fs-status-song" style="display:none;"></div>
-    <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
-      <button onclick="changePageFontScale(-0.05)" style="background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);color:#ccc;border-radius:4px;padding:1px 8px;font-size:14px;cursor:pointer;">−</button>
-      <span id="fs-font-scale-label" style="font-size:11px;color:rgba(255,255,255,.4);min-width:36px;text-align:center;">100%</span>
-      <button onclick="changePageFontScale(0.05)" style="background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);color:#ccc;border-radius:4px;padding:1px 8px;font-size:14px;cursor:pointer;">＋</button>
-      <button onclick="changePageFontScale(0)" style="background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:rgba(255,255,255,.3);border-radius:4px;padding:1px 6px;font-size:10px;cursor:pointer;">reset</button>
-    </div>
-    <button id="fs-rec-toggle-btn" onclick="toggleFsRecMode()" style="background:rgba(255,80,80,.12);border:1px solid rgba(255,100,100,.3);color:#f88;border-radius:4px;padding:2px 10px;font-size:11px;cursor:pointer;flex-shrink:0;">&#9210; 記録開始</button>
-    <div id="fs-status-recinfo"></div>
-    <div id="fs-status-rec">⏺ REC</div>
-  </div>
+  <!-- セットリスト -->
 </div>
 
 <!-- ファイル保存モーダル -->
@@ -565,9 +425,8 @@ var previewPlaying=false,previewPlayTimer=null;
 var previewRecActive=false,previewRecPageStart=0;
 var fsRecActive=false,fsRecPageStart=0;
 
-var PART_RATIO=0.375; // ★ パート名フォントサイズ: メイン歌詞の3/8（元0.5の3/4）
+var PART_RATIO=0.25; // パート名フォントサイズ: メイン歌詞の1/4（2/3に縮小）
 var lyricAlign='center'; // 歌詞表示の整列: 'center' or 'left'
-var fontScale=1.0; // ★ フォントサイズ倍率（ユーザー調整可）
 var MAX_AUTO_FS=260; // メイン歌詞フォントサイズ上限（大型モニター接続時にも十分大きく表示されるよう引き上げ）
 var PALETTE=['#ff6b6b','#ff9f43','#ffd93d','#6bcb77','#4dffb4','#4d96ff','#c77dff','#ff9ff3','#ffe66d','#48dbfb','#ff6b9d','#ffffff'];
 var INTERLUDE_KW=['間奏','interlude','INTERLUDE','Interlude'];
@@ -612,6 +471,7 @@ function setLyricAlign(align){
   lyricAlign=align;
   if(pages.length)renderPage();
 }
+// 曲ごとの整列設定（align=null でデフォルトに戻す）
 function setSongAlign(align){
   if(!pages.length)return;
   var p=pages[curPage];var si=p._songIdx;
@@ -626,16 +486,19 @@ function setPrompterSongAlign(si, align){
   renderAudioList();
   if(pages.length)renderPage();
 }
+// 現在ページの有効な整列（曲設定 → デフォルト:中央）
 function _getEffectiveAlign(p){
   if(isTitlePage(p)||isIL(p))return 'center';
   var si=p._songIdx;
   if(si!==undefined&&si>=0&&si<prompterSongs.length&&prompterSongs[si]._align)return prompterSongs[si]._align;
-  return 'center'; // デフォルトは中央揃え
+  return 'center'; // ★ デフォルトは中央揃え
 }
+// 曲ごと整列UIを更新（音源リストを再描画）
 function _updateSongAlignUI(si){
   renderAudioList();
 }
 function _applyAlign(el,align){
+  // ★ page-text自体には触らない。fs-text/fs-content用のみ
   if(!el)return;
   var a=align||lyricAlign;
   el.style.textAlign=a;
@@ -711,6 +574,7 @@ function renderNextLabel(container,info,fn,fs){
   }
 }
 
+// ★ 英字係数を0.45に修正（英語歌詞のフォントサイズをより大きく表示する）
 // ★ 半角文字ごとの幅（Helvetica/Arial系プロポーショナルフォントの標準文字送り幅・1000分率を基準に、
 //   全角文字=1em(1000)との比率で算出）。文字ごとに実際の見た目の幅の違いが大きいため、
 //   一律の係数ではなく文字別テーブルを用いることで、英語混じりの歌詞でも過不足なくフォントサイズが決まるようにする
@@ -743,6 +607,7 @@ function calcFontSize(p,cH,cW,_scale){if(!_scale||_scale<=0)_scale=1.0;
     if(_kl.segments){for(var _ks=0;_ks<_kl.segments.length;_ks++){if(_kl.segments[_ks].parts&&_kl.segments[_ks].parts.length){anyPart=true;break;}}if(anyPart)break;}
   }
   var lo=8,hi=MAX_AUTO_FS,bestV=8;
+  // ★ avail: NEXT行分の余白を最小化（mid*1.0）してメイン歌詞に高さを最大限割り当てる
   for(var it=0;it<30;it++){var mid=Math.floor((lo+hi)/2);var avail=cH-Math.round(mid*1.0);if(avail<8)avail=8;if(estimateH(p,mid,anyPart)<=avail){bestV=mid;lo=mid+1;}else hi=mid-1;}
   var bestW=MAX_AUTO_FS;var usableW=cW?Math.max(80,cW-40):300;
   if(usableW>8){for(var j=0;j<lines.length;j++){
@@ -758,6 +623,7 @@ function calcFontSize(p,cH,cW,_scale){if(!_scale||_scale<=0)_scale=1.0;
   return Math.max(8,Math.floor(Math.min(bestV,bestW,MAX_AUTO_FS)*_scale));
 }
 function estimateH(p,fs,anyPart){
+  // ★ lineH係数を1.5→1.3に縮小してより多くの行が入るようにする
   // ★ パート担当名ラベルは実際には描画されない（色のみ反映）ため、
   //    ラベル分の高さ(partH)を見込んでフォントを縮小するのをやめる。
   //    これによりパート担当を設定してもしなくても文字サイズが変わらなくなる。
@@ -767,11 +633,17 @@ function estimateH(p,fs,anyPart){
 }
 
 // ファイル操作
-function openSongFiles(input){var files=input.files;if(!files||!files.length)return;var added=0;function readNext(i){if(i>=files.length){input.value='';if(added>0)alert(added+'曲を追加しました');return;}var reader=new FileReader();reader.onload=function(e){try{var d=JSON.parse(e.target.result);if(d.type==='song'||(d.title&&d.pages)){songs.push(d);added++;}else if(d.songs){for(var k=0;k<d.songs.length;k++){songs.push(d.songs[k]);added++;}}}catch(e2){}readNext(i+1);};reader.readAsText(files[i]);}readNext(0);}
+function openSongFiles(input){var files=input.files;if(!files||!files.length)return;var added=0;function readNext(i){if(i>=files.length){renderSongList();updateSongFileLabel();input.value='';if(added>0)alert(added+'曲を追加しました');return;}var reader=new FileReader();reader.onload=function(e){try{var d=JSON.parse(e.target.result);if(d.type==='song'||(d.title&&d.pages)){songs.push(d);added++;}else if(d.songs){for(var k=0;k<d.songs.length;k++){songs.push(d.songs[k]);added++;}}}catch(e2){}readNext(i+1);};reader.readAsText(files[i]);}readNext(0);}
 function updateSongFileLabel(){document.getElementById('song-file-name').textContent='（曲 '+songs.length+'件）';}
-function clearSongs(){if(songs.length&&!confirm('現在の曲データをすべてクリアしますか？'))return;songs=[];}
+function clearSongs(){if(songs.length&&!confirm('現在の曲データをすべてクリアしますか？'))return;songs=[];renderSongList();updateSongFileLabel();}
 function buildSongJSON(title,artist,pgs,members,id){return JSON.stringify({type:'song',_id:id||uid(),title:title,artist:artist,pages:pgs,members:members,savedAt:new Date().toISOString()},null,2);}
 function downloadSongJSON(title,artist,pgs,members,id){var t=(title||'song').replace(/[\/\\:*?"<>|]/g,'_');var ar=(artist||'').replace(/[\/\\:*?"<>|]/g,'_');var def=(ar?t+'_'+ar:t)+'.json';showFileSaveModal('「'+title+'」をJSONで保存',def,function(name){if(!name)return;if(!/\.json$/i.test(name))name+='.json';downloadJSON(buildSongJSON(title,artist,pgs,members,id),name);});}
+function saveSingleSongPptx(i){
+  var s=songs[i];if(!s)return;
+  var t=(s.title||'song').replace(/[\/\\:*?"<>|]/g,'_');
+  var ar=(s.artist||'').replace(/[\/\\:*?"<>|]/g,'_');
+  showFileSaveModal('「'+(s.title||'(無題)')+'」をpptxで保存',(ar?t+'_'+ar:t)+'.pptx',function(name){if(!name)return;exportPptx(s,_pptxName(name,t));});
+}
 function saveSingleSong(i){var s=songs[i];downloadSongJSON(s.title||'(無題)',s.artist||'',s.pages,s.members||[],s._id);}
 function _exSlidesFrom(payload){
   var out=[];
@@ -1062,7 +934,7 @@ function fileSaveConfirm(){var name=document.getElementById('fsm-input').value.t
   });
 })();
 function downloadJSON(data,fname){try{var blob=new Blob([data],{type:'application/json'});var url=URL.createObjectURL(blob);var a=document.createElement('a');a.href=url;a.download=fname;document.body.appendChild(a);a.click();setTimeout(function(){document.body.removeChild(a);URL.revokeObjectURL(url);},1000);}catch(e){alert('ダウンロードできませんでした');}}
-function switchTab(t){var tabs=['prompter'];for(var i=0;i<tabs.length;i++)document.getElementById('tab-'+tabs[i]).style.display=tabs[i]===t?'flex':'none';var btns=document.querySelectorAll('.tab-btn');for(var j=0;j<btns.length;j++)btns[j].classList.toggle('active',tabs[j]===t);
+function switchTab(t){var tabs=['songs','prompter'];for(var i=0;i<tabs.length;i++)document.getElementById('tab-'+tabs[i]).style.display=tabs[i]===t?'flex':'none';var btns=document.querySelectorAll('.tab-btn');for(var j=0;j<btns.length;j++)btns[j].classList.toggle('active',tabs[j]===t);
   // ★ プロンプタータブを開いたときにclientHeightが確定してから再描画する
   if(t==='prompter'&&pages.length){setTimeout(function(){renderPage();},0);}
 }
@@ -1138,6 +1010,8 @@ function buildPartsLabelDOM(arr,sz,fn,colorMap){
 // ★ 担当色をテキストに適用するスタイルを生成
 // 1人: color: その色
 // 複数: linear-gradientで上下等分割（-webkit-background-clip:text で文字を塗る）
+// ★ 担当色をテキストに適用
+// 複数人の場合は background-clip:text に頼らず行を人数分の縦スライスに分割して表示
 function applyLyricColor(el,parts,fn,colorMap){
   if(!parts||!parts.length){el.style.color='#fff';el.style.webkitTextFillColor='';el.style.background='';el.style.backgroundClip='';el.style.webkitBackgroundClip='';return;}
   var colors=[];
@@ -1145,12 +1019,15 @@ function applyLyricColor(el,parts,fn,colorMap){
     var c=(colorMap&&colorMap[parts[i]])?colorMap[parts[i]]:fn(parts[i]);
     colors.push(c||'rgba(255,255,255,.6)');
   }
+  // 既存スタイルをリセット
   el.style.background='';el.style.webkitBackgroundClip='';el.style.backgroundClip='';
   el.style.webkitTextFillColor='';el.style.color='';
   if(colors.length===1){
+    // 1人: 単純にcolorを設定（確実に動く）
     el.style.color=colors[0];
     return;
   }
+  // 複数人: linear-gradientで縦に分割（Safariでも動く）
   var n=colors.length;var stops=[];
   for(var j=0;j<n;j++){
     var s=(j/n*100).toFixed(2)+'%';
@@ -1319,11 +1196,11 @@ document.addEventListener('click',function(e){
 
 function renderSongList(){
   var el=document.getElementById('song-list');if(!songs.length){el.innerHTML='<div class="hint" style="padding:10px 4px;">まだ曲がありません。</div>';return;}
-  var html='';for(var i=0;i<songs.length;i++){var s=songs[i];html+='<div class="list-item'+(editSongIdx===i?' selected':'')+'" onclick="editSong('+i+')">'+'<span class="num">'+(i+1)+'</span><span class="name">'+esc(s.title||'')+(s.artist?' / <span style="color:#777">'+esc(s.artist)+'</span>':'')+'</span><span class="meta">'+s.pages.length+'P</span><button class="btn small" onclick="event.stopPropagation();saveSingleSong('+i+')" style="font-size:11px;padding:3px 6px;">&#128190;</button><button class="btn small danger" onclick="event.stopPropagation();deleteSong('+i+')">削除</button></div>';}
-  el.innerHTML=html;
+  var html='';for(var i=0;i<songs.length;i++){var s=songs[i];html+='<div class="list-item'+(editSongIdx===i?' selected':'')+'" onclick="editSong('+i+')">'+'<span class="num">'+(i+1)+'</span><span class="name">'+esc(s.title||'')+(s.artist?' / <span style="color:#777">'+esc(s.artist)+'</span>':'')+'</span><span class="meta">'+s.pages.length+'P</span><button class="btn small" onclick="event.stopPropagation();saveSingleSong('+i+')" style="font-size:11px;padding:3px 6px;" title="JSONで保存">&#128190;</button><button class="btn small" onclick="event.stopPropagation();saveSingleSongPptx('+i+')" style="font-size:11px;padding:3px 6px;" title="pptxで保存">&#128202; pptx</button><button class="btn small danger" onclick="event.stopPropagation();deleteSong('+i+')">削除</button></div>';}
+  el.innerHTML=html;updateSongFileLabel();
 }
 function resetAllPreview(){stopPreviewPlay();previewRecActive=false;document.getElementById('preview-rec-bar').classList.remove('on');document.getElementById('preview-rec-status').textContent='⏱ 記録OFF（0.00秒精度）';document.getElementById('preview-rec-status').classList.remove('on');document.getElementById('preview-rec-toggle').textContent='記録開始';document.getElementById('preview-rec-info').textContent='';}
-function newSong(){editSongIdx=-1;editPages=[];editSongMembers=[];previewPage=0;resetAllPreview();document.getElementById('song-title').value='';document.getElementById('song-artist').value='';document.getElementById('bulk-input').value='';renderMemberList('song');renderPageList();renderPreview();document.getElementById('song-edit-form').style.display='flex';}
+function newSong(){editSongIdx=-1;editPages=[];editSongMembers=[];previewPage=0;resetAllPreview();document.getElementById('song-title').value='';document.getElementById('song-artist').value='';document.getElementById('bulk-input').value='';renderMemberList('song');renderPageList();renderPreview();document.getElementById('song-edit-form').style.display='flex';renderSongList();}
 function editSong(i){editSongIdx=i;previewPage=0;resetAllPreview();editPages=JSON.parse(JSON.stringify(songs[i].pages));
   // ★ 旧データのデフォルト30秒を60秒に自動変換
   for(var pi=0;pi<editPages.length;pi++){if(editPages[pi].dur===30)editPages[pi].dur=60;}
@@ -1333,8 +1210,8 @@ function editSong(i){editSongIdx=i;previewPage=0;resetAllPreview();editPages=JSO
   // ★ display切替直後はコンテナのレイアウトが未確定でclientHeightが0になり、
   //    フォントサイズが小さく計算されてしまうことがあるため、次フレームで再計算する
   setTimeout(function(){renderPreview();},0);
-}
-function cancelSongEdit(){if(slDetailSongIdx>=0){closeSlSongDetail(true);return;}editSongIdx=-1;resetAllPreview();document.getElementById('song-edit-form').style.display='none';}
+  renderSongList();}
+function cancelSongEdit(){if(slDetailSongIdx>=0){closeSlSongDetail(true);return;}editSongIdx=-1;resetAllPreview();document.getElementById('song-edit-form').style.display='none';renderSongList();}
 
 // ★ 行の歌詞全文（分割済みの行は歌詞が segments 側に入っており、lyric が空になるため両方を見る）
 function lineFullText(l){
@@ -1654,7 +1531,6 @@ var slideBlocks=[];
   }
 }
 
-
 function chipsHTML(pi,li,type,selected,disabled){
   var ml=editSongMembers;if(!ml.length)return '<span class="hint" style="font-size:11px;">（上のメンバー欄で登録）</span>';var html='';
   for(var i=0;i<ml.length;i++){var m=ml[i],on=selected&&selected.indexOf(m.name)>=0,dis=disabled&&!on;html+='<div class="part-chip'+(on?' on':'')+(dis?' disabled':'')+'" style="background:'+m.color+'28;color:'+m.color+';border-color:'+(on?m.color:'transparent')+';" '+(dis?'':'data-pi="'+pi+'" data-li="'+li+'" data-type="'+type+'" data-name="'+esc(m.name)+'" data-color="'+m.color+'" ')+'>'+esc(m.name)+'</div>';}
@@ -1753,6 +1629,7 @@ function toggleSegSplitPoint(pi,li,pos){
   var ln=editPages[pi].lines[li];
   var segs=ln.segments||[];
   var fullChars=[];for(var i=0;i<segs.length;i++){fullChars=fullChars.concat(strToChars(segs[i].text));} // ★ 絵文字対応
+  // 既存セグメントの開始位置とパート担当を記録（分割/結合後もできる限り引き継ぐため）
   var oldRanges=[];var acc=0;
   for(var i=0;i<segs.length;i++){
     var len=strToChars(segs[i].text).length;
@@ -1954,9 +1831,9 @@ function buildSongEntry(){
   var id=editSongIdx===-1?uid():(songs[editSongIdx]&&songs[editSongIdx]._id)||uid();
   return{_id:id,title:title,artist:artist,pages:pgs,members:JSON.parse(JSON.stringify(editSongMembers))};
 }
-function saveSongAndDownload(){if(slDetailSongIdx>=0){var _e=buildSongEntry();closeSlSongDetail(false);downloadSongJSON(_e.title,_e.artist,_e.pages,_e.members,_e._id);return;}var entry=buildSongEntry();if(editSongIdx===-1)songs.push(entry);else songs[editSongIdx]=entry;editSongIdx=-1;editPages=[];editSongMembers=[];resetAllPreview();document.getElementById('song-edit-form').style.display='none';downloadSongJSON(entry.title,entry.artist,entry.pages,entry.members,entry._id);}
-function saveSongOnly(){if(slDetailSongIdx>=0){closeSlSongDetail(false);return;}var entry=buildSongEntry();if(editSongIdx===-1)songs.push(entry);else songs[editSongIdx]=entry;editSongIdx=-1;editPages=[];editSongMembers=[];resetAllPreview();document.getElementById('song-edit-form').style.display='none';}
-function deleteSong(i){if(!confirm('「'+songs[i].title+'」を削除しますか？'))return;songs.splice(i,1);if(editSongIdx===i){editSongIdx=-1;document.getElementById('song-edit-form').style.display='none';}}
+function saveSongAndDownload(){if(slDetailSongIdx>=0){var _e=buildSongEntry();closeSlSongDetail(false);downloadSongJSON(_e.title,_e.artist,_e.pages,_e.members,_e._id);return;}var entry=buildSongEntry();if(editSongIdx===-1)songs.push(entry);else songs[editSongIdx]=entry;editSongIdx=-1;editPages=[];editSongMembers=[];resetAllPreview();document.getElementById('song-edit-form').style.display='none';renderSongList();downloadSongJSON(entry.title,entry.artist,entry.pages,entry.members,entry._id);}
+function saveSongOnly(){if(slDetailSongIdx>=0){closeSlSongDetail(false);return;}var entry=buildSongEntry();if(editSongIdx===-1)songs.push(entry);else songs[editSongIdx]=entry;editSongIdx=-1;editPages=[];editSongMembers=[];resetAllPreview();document.getElementById('song-edit-form').style.display='none';renderSongList();}
+function deleteSong(i){if(!confirm('「'+songs[i].title+'」を削除しますか？'))return;songs.splice(i,1);if(editSongIdx===i){editSongIdx=-1;document.getElementById('song-edit-form').style.display='none';}renderSongList();}
 
 
 
@@ -2434,23 +2311,27 @@ function buildPrompterPages(){
     }
     return names;
   }
+  // ★ 名前→色のマップを作成する関数（セットリストメンバー優先→曲メンバー）
   function _buildColorMap(songMembers){
     var map={};
+    // 曲メンバーを先に登録（低優先）
     for(var a=0;a<songMembers.length;a++){if(songMembers[a].name)map[songMembers[a].name]=songMembers[a].color;}
+    // セットリストメンバーで上書き（高優先）
     for(var b=0;b<prompterSlMembers.length;b++){if(prompterSlMembers[b].name)map[prompterSlMembers[b].name]=prompterSlMembers[b].color;}
     return map;
   }
-  function _injectColors(pg,colorMap){
+  // ★ ページに _partColors（名前→色）マップをページレベルで付与する
+  function _injectColors(pg, colorMap){
     var pg2=JSON.parse(JSON.stringify(pg));
     var lns=pg2.lines||[];
     var pageColors={};
     for(var l=0;l<lns.length;l++){
       var ln=lns[l];
       if(ln.parts){for(var p2=0;p2<ln.parts.length;p2++){var n=ln.parts[p2];pageColors[n]=colorMap[n]||'rgba(255,255,255,.55)';}}
-      if(ln.segments){for(var s2=0;s2<ln.segments.length;s2++){var seg=ln.segments[s2];if(seg.parts){for(var p4=0;p4<seg.parts.length;p4++){var n3=seg.parts[p4];pageColors[n3]=colorMap[n3]||'rgba(255,255,255,.55)';}}}}
-    }
-    pg2._partColors=pageColors;
-    pg2.lines=lns;return pg2;
+      if(ln.segments){for(var s2=0;s2<ln.segments.length;s2++){var seg=ln.segments[s2];if(seg.parts){for(var p4=0;p4<seg.parts.length;p4++){var n3=seg.parts[p4];pageColors[n3]=colorMap[n3]||'rgba(255,255,255,.55)';}}}}}
+    pg2._partColors=pageColors; // ★ ページレベルに設定（renderPageContentで p._partColors として参照）
+    pg2.lines=lns;
+    return pg2;
   }
   for(var i=0;i<prompterSongs.length;i++){
     var s=prompterSongs[i];
@@ -2499,12 +2380,16 @@ function clearPrompter(){pages=[];curPage=0;activeMembers=[];var pt=document.get
 function renderPage(){
   if(!pages.length)return;var el=document.getElementById('page-text'),p=pages[curPage];
   var psEl=document.getElementById('page-show');
+  // ★ display:none時はclientHeight=0。getComputedStyleも'auto'を返す場合があるため
+  //    CSSクラスのheight定数280を直接フォールバックとして使う
   var cH=(psEl&&psEl.clientHeight>0)?psEl.clientHeight:280;
   var cW=(psEl&&psEl.clientWidth>0)?psEl.clientWidth:400;
+  // ★ 現在ページの曲インデックスから専用の色引き当て関数を生成（クロージャで確定）
   var _mcFn=_makeMCFn(p._songIdx);
   if(p._songIdx!==undefined&&p._songIdx<prompterSongs.length){
     activeMembers=prompterSongs[p._songIdx].members||[];
   }
+  // ★ 曲ごと整列UIを現在曲に合わせて更新
   _updateSongAlignUI(p._songIdx);
   var fs=calcFontSize(p,cH,cW,p._fontScale||1.0);
   // ★ 暗転防止: opacity切り替え＋rAF遅延を廃止し、即座に描画してチラつき/暗転を無くす
@@ -2535,12 +2420,13 @@ function stopPlay(){playing=false;clearTimeout(pageTimer);document.getElementByI
 // FS
 function updateFsStatus(){var arr=fsCurrentPages();if(arr.length&&fsCurPage<arr.length){var p=arr[fsCurPage];var sl=fsMode==='prompter'&&p._songIdx!==undefined&&prompterSongs[p._songIdx]?prompterSongs[p._songIdx].title:'';document.getElementById('fs-status-song').textContent=sl;}document.getElementById('fs-status-rec').className=fsRecActive?'on':'';var rb=document.getElementById('fs-rec-toggle-btn');if(rb){rb.textContent=fsRecActive?'記録停止':'記録開始';rb.style.background=fsRecActive?'rgba(255,80,80,.3)':'rgba(255,80,80,.12)';rb.style.color=fsRecActive?'#fff':'#f88';}}
 function toggleFsRecMode(){
-  if(!fsOpen||fsMode!=='prompter')return;
+  if(!fsOpen)return;
   if(!fsRecActive){
     fsRecActive=true;
     fsRecPageStart=Date.now();
     document.getElementById('fs-status-recinfo').textContent='P'+(fsCurPage+1)+' 計測中';
   } else {
+    // ★ 停止時に現在ページの時間を記録してから停止する
     var capturedNow=Date.now();
     fsRecordAndAdvance(fsCurPage, capturedNow);
     fsRecActive=false;
@@ -2561,6 +2447,11 @@ function fsRecordAndAdvance(fromIdx,capturedNow){
         var si=p._songIdx;var li=p._localIdx;
         if(si<prompterSongs.length&&li>=0&&li<prompterSongs[si].pages.length){
           prompterSongs[si].pages[li].dur=recorded;
+        }
+      } else if(fsMode==='preview'){
+        // ★ editPagesにはlocalIdxが存在しないためfromIdx（=fsCurPage）を直接使う
+        if(fromIdx>=0&&fromIdx<editPages.length){
+          editPages[fromIdx].dur=recorded;
         }
       }
       document.getElementById('fs-status-recinfo').textContent='P'+(fromIdx+1)+': '+fmtElapsed(recorded)+' ✓';
@@ -2654,10 +2545,10 @@ document.addEventListener('keydown',function(e){
   if(document.getElementById('song-edit-form').style.display!=='none'){if(e.key===' '){e.preventDefault();togglePreviewPlay();}else if(e.key==='ArrowRight'){e.preventDefault();stopPreviewPlay();previewNext();}else if(e.key==='ArrowLeft'){e.preventDefault();stopPreviewPlay();previewPrev();}}
 });
 var tSX=0;
-document.getElementById('fs-main').addEventListener('touchstart',function(e){tSX=e.touches[0].clientX;},{passive:true});
-document.getElementById('fs-main').addEventListener('touchend',function(e){var dx=tSX-e.changedTouches[0].clientX;if(Math.abs(dx)>40){if(dx>0)fsNav(1);else fsNav(-1);}},{passive:true});
+if(document.getElementById('fs-main')){document.getElementById('fs-main').addEventListener('touchstart',function(e){tSX=e.touches[0].clientX;},{passive:true});
+document.getElementById('fs-main').addEventListener('touchend',function(e){var dx=tSX-e.changedTouches[0].clientX;if(Math.abs(dx)>40){if(dx>0)fsNav(1);else fsNav(-1);}},{passive:true});}
 window.addEventListener('resize',function(){if(fsOpen&&fsCurrentPages().length)setTimeout(fsRender,30);if(pages.length)renderPage();});
-clearPrompter();renderDocPanel();
+renderSongList();
 
 // ============================================================
 // 音源再生システム（Web Audio API 直接再生方式）
@@ -2671,10 +2562,9 @@ clearPrompter();renderDocPanel();
 //   decodeAudioData がデコードできる形式であれば全て再生可能。
 //
 // 状態管理:
-//   _audioMap[曲名] = { file:File, buffer:AudioBuffer|null, decoding:bool, name:string }
-//   _audioSource : 現在再生中の AudioBufferSourceNode（null=再生していない）
-//   _audioKey    : 現在選択中の曲名キー
-//   _audioPausedOffset : 一時停止/未再生時の再生位置（秒）
+//   _audioMap["si:N"] = { file:File, buffer:AudioBuffer|null, decoding:bool, name:string }
+//   _audioKey         : 現在選択中のキー（"si:N" 形式）
+//   ★ キーをインデックスベースにすることで同名曲でも区別できる
 // ============================================================
 var _audioMap          = {};   // "si:N" -> {file, url, error, name}
 var _audioCtx          = null;
@@ -2684,12 +2574,14 @@ var _audioIsPlaying    = false;
 var _audioStartCtxTime = 0;
 var _audioStartOffset  = 0;
 var _audioPausedOffset = 0;
-var _audioLoop         = false; // ループ再生フラグ
 var _audioRaf          = 0;
 var _audioTiming       = {};  // "si:N" -> 'oto'|'itatsuki'|'tc'|'acapella'|''
 
+// ── インデックス↔キー変換 ──
 function _siKey(si){ return 'si:'+si; }
 function _siFromKey(key){ var m=key.match(/^si:(\d+)$/); return m?parseInt(m[1],10):-1; }
+
+var _audioLoop = false; // ループ再生フラグ
 
 // ── ユーティリティ ──
 function _fmtTime(s) {
@@ -2702,12 +2594,14 @@ function setAudioTiming(key, val) {
   if (key === _audioKey) _updateFsInfo();
 }
 function _currentSongKey() {
+  // 現在表示中のページのprompterSongsインデックスからキーを返す
   if (pages && pages.length && curPage >= 0 && curPage < pages.length) {
     var p = pages[curPage];
     if (p._songIdx !== undefined) return _siKey(p._songIdx);
   }
   return '';
 }
+// 後方互換（内部で使っているので残す）
 function _currentSongTitle() {
   if (pages && pages.length && curPage >= 0 && curPage < pages.length) {
     var p = pages[curPage];
@@ -2717,6 +2611,7 @@ function _currentSongTitle() {
   return '';
 }
 function _sortedAudioKeys() {
+  // prompterSongsの順番通りに音源があるキーだけ返す（インデックス順が曲順）
   var list = [];
   for (var i = 0; i < prompterSongs.length; i++) {
     var k = _siKey(i);
