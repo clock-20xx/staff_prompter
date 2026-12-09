@@ -394,6 +394,53 @@ input[type=text],input[type=number],textarea{font-size:15px;padding:9px 11px;}
   <!-- セットリスト -->
 </div>
 
+<!-- フルスクリーン -->
+<div id="fs">
+  <button id="fs-close" onclick="closeFS()">&#10005; 閉じる</button>
+  <div id="fs-info"></div><div id="fs-dur-label"></div>
+  <div id="fs-song-badge"></div>
+  <div id="fs-prog-bar"><div id="fs-prog-fill" style="width:0%;"></div></div>
+  <div id="fs-main">
+    <div id="fs-lyrics">
+      <div id="fs-content">
+        <div id="fs-text"></div>
+        <div id="fs-interlude"><div id="fs-interlude-icon">&#9835;</div><div id="fs-interlude-label">間奏</div></div>
+        <div id="fs-title-screen"><div class="ts-label">NEXT SONG</div><div class="ts-title" id="fs-ts-title"></div><div class="ts-artist" id="fs-ts-artist"></div><div class="ts-members" id="fs-ts-members" style="margin-top:8px;"></div><div style="font-size:14px;color:rgba(255,255,255,.3);margin-top:8px;">→ で次の曲へ</div></div>
+      </div>
+    </div>
+    <div id="fs-next-row" class="hidden"><div id="fs-next-label">NEXT</div><div id="fs-next-text"></div></div>
+  </div>
+  <div id="fs-tbar"><div id="fs-tfill" style="width:0%;height:100%;"></div></div>
+  <div id="fs-audio-bar">
+    <div class="fs-ap-row">
+      <button class="fs-ap-ctrl" onclick="audioPrevTrack()">&#9198;</button>
+      <button class="fs-ap-ctrl" onclick="audioStop()">&#9209;</button>
+      <button class="fs-ap-ctrl play" id="fs-ap-play-btn" onclick="audioToggle()">&#9654;</button>
+      <button class="fs-ap-ctrl" onclick="audioNextTrack()">&#9197;</button>
+      <button class="fs-ap-ctrl" id="fs-ap-loop-btn" onclick="audioToggleLoop()" title="ループ">&#8635;</button>
+      <input type="range" id="fs-ap-seek" min="0" max="100" value="0" step="0.1"
+        oninput="audioSeek(this.value)" onkeydown="event.preventDefault();" tabindex="-1"/>
+      <span id="fs-ap-time">0:00 / 0:00</span>
+    </div>
+    <div class="fs-ap-info-row">
+      <span id="fs-ap-fname"></span>
+      <span id="fs-ap-timing"></span>
+    </div>
+  </div>
+  <div id="fs-status-bar">
+    <div id="fs-status-song" style="display:none;"></div>
+    <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
+      <button onclick="changePageFontScale(-0.05)" style="background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);color:#ccc;border-radius:4px;padding:1px 8px;font-size:14px;cursor:pointer;">−</button>
+      <span id="fs-font-scale-label" style="font-size:11px;color:rgba(255,255,255,.4);min-width:36px;text-align:center;">100%</span>
+      <button onclick="changePageFontScale(0.05)" style="background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);color:#ccc;border-radius:4px;padding:1px 8px;font-size:14px;cursor:pointer;">＋</button>
+      <button onclick="changePageFontScale(0)" style="background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:rgba(255,255,255,.3);border-radius:4px;padding:1px 6px;font-size:10px;cursor:pointer;">reset</button>
+    </div>
+    <button id="fs-rec-toggle-btn" onclick="toggleFsRecMode()" style="background:rgba(255,80,80,.12);border:1px solid rgba(255,100,100,.3);color:#f88;border-radius:4px;padding:2px 10px;font-size:11px;cursor:pointer;flex-shrink:0;">&#9210; 記録開始</button>
+    <div id="fs-status-recinfo"></div>
+    <div id="fs-status-rec">⏺ REC</div>
+  </div>
+</div>
+
 <!-- ファイル保存モーダル -->
 <div class="modal-overlay" id="file-save-modal">
   <div class="modal-box">
