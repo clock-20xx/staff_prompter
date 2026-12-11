@@ -317,7 +317,6 @@ input[type=text],input[type=number],textarea{font-size:15px;padding:9px 11px;}
   <div id="tab-songs" class="section">
     <div class="file-banner">
       <span class="fname" id="song-file-name">（曲 0件）</span>
-      <label class="btn small" style="cursor:pointer;">&#128194; JSONファイルを読み込み<input type="file" accept=".json" multiple style="display:none;" onchange="openSongFiles(this)"/></label>
       <button class="btn small dashed" onclick="clearSongs()">クリア</button>
     </div>
     <div id="song-list" style="display:flex;flex-direction:column;gap:5px;"></div>
@@ -349,10 +348,10 @@ input[type=text],input[type=number],textarea{font-size:15px;padding:9px 11px;}
           <button class="btn small" onclick="openPreviewFS()" style="margin-left:6px;">&#9974; 全画面</button>
         </div>
         <div class="preview-play-bar">
-          <span class="pp-hint">Spaceで再生/停止 ← → でページ送り</span>
-          <button class="btn small" id="preview-play-btn" onclick="togglePreviewPlay()">&#9654; 再生</button>
+          <span class="pp-hint">← → でページ送り</span>
+          <button class="btn small" id="preview-play-btn" style="display:none;" onclick="togglePreviewPlay()">&#9654; 再生</button>
         </div>
-        <div class="rec-bar" id="preview-rec-bar">
+        <div class="rec-bar" id="preview-rec-bar" style="display:none;">
           <span class="rec-status" id="preview-rec-status">&#9210; 記録OFF（0.00秒精度）</span>
           <button class="btn small" id="preview-rec-toggle" onclick="togglePreviewRec()">記録開始</button>
           <span id="preview-rec-info" style="font-size:12px;color:#888;min-width:80px;text-align:right;"></span>
@@ -383,8 +382,7 @@ input[type=text],input[type=number],textarea{font-size:15px;padding:9px 11px;}
       </div>
       <div id="page-list"></div>
       <div class="row">
-        <button class="btn primary" id="song-save-download-btn" style="flex:1;" onclick="saveSongAndDownload()">&#128190; JSONで保存</button>
-        <button class="btn" id="song-save-pptx-btn" onclick="saveSongAsPptx()" title="PowerPoint等で開けるpptxを書き出す">&#128196; pptx</button>
+                <button class="btn primary" id="song-save-pptx-btn" style="flex:1;" onclick="saveSongAsPptx()" title="PowerPoint等で開けるpptxを書き出す">&#128196; pptx</button>
         <button class="btn" id="song-save-only-btn" onclick="saveSongOnly()">保存のみ</button>
         <button class="btn danger" id="song-cancel-btn" onclick="cancelSongEdit()">×</button>
       </div>
@@ -435,8 +433,8 @@ input[type=text],input[type=number],textarea{font-size:15px;padding:9px 11px;}
       <button onclick="changePageFontScale(0.05)" style="background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);color:#ccc;border-radius:4px;padding:1px 8px;font-size:14px;cursor:pointer;">＋</button>
       <button onclick="changePageFontScale(0)" style="background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:rgba(255,255,255,.3);border-radius:4px;padding:1px 6px;font-size:10px;cursor:pointer;">reset</button>
     </div>
-    <button id="fs-rec-toggle-btn" onclick="toggleFsRecMode()" style="background:rgba(255,80,80,.12);border:1px solid rgba(255,100,100,.3);color:#f88;border-radius:4px;padding:2px 10px;font-size:11px;cursor:pointer;flex-shrink:0;">&#9210; 記録開始</button>
-    <div id="fs-status-recinfo"></div>
+    <button id="fs-rec-toggle-btn" style="display:none;" onclick="toggleFsRecMode()" style="background:rgba(255,80,80,.12);border:1px solid rgba(255,100,100,.3);color:#f88;border-radius:4px;padding:2px 10px;font-size:11px;cursor:pointer;flex-shrink:0;">&#9210; 記録開始</button>
+    <div id="fs-status-recinfo" style="display:none;"></div>
     <div id="fs-status-rec">⏺ REC</div>
   </div>
 </div>
@@ -1243,7 +1241,7 @@ document.addEventListener('click',function(e){
 
 function renderSongList(){
   var el=document.getElementById('song-list');if(!songs.length){el.innerHTML='<div class="hint" style="padding:10px 4px;">まだ曲がありません。</div>';return;}
-  var html='';for(var i=0;i<songs.length;i++){var s=songs[i];html+='<div class="list-item'+(editSongIdx===i?' selected':'')+'" onclick="editSong('+i+')">'+'<span class="num">'+(i+1)+'</span><span class="name">'+esc(s.title||'')+(s.artist?' / <span style="color:#777">'+esc(s.artist)+'</span>':'')+'</span><span class="meta">'+s.pages.length+'P</span><button class="btn small" onclick="event.stopPropagation();saveSingleSong('+i+')" style="font-size:11px;padding:3px 6px;" title="JSONで保存">&#128190;</button><button class="btn small" onclick="event.stopPropagation();saveSingleSongPptx('+i+')" style="font-size:11px;padding:3px 6px;" title="pptxで保存">&#128202; pptx</button><button class="btn small danger" onclick="event.stopPropagation();deleteSong('+i+')">削除</button></div>';}
+  var html='';for(var i=0;i<songs.length;i++){var s=songs[i];html+='<div class="list-item'+(editSongIdx===i?' selected':'')+'" onclick="editSong('+i+')">'+'<span class="num">'+(i+1)+'</span><span class="name">'+esc(s.title||'')+(s.artist?' / <span style="color:#777">'+esc(s.artist)+'</span>':'')+'</span><span class="meta">'+s.pages.length+'P</span><button class="btn small" onclick="event.stopPropagation();saveSingleSongPptx('+i+')" style="font-size:11px;padding:3px 6px;" title="pptxで保存">&#128202; pptx</button><button class="btn small danger" onclick="event.stopPropagation();deleteSong('+i+')">削除</button></div>';}
   el.innerHTML=html;updateSongFileLabel();
 }
 function resetAllPreview(){stopPreviewPlay();previewRecActive=false;document.getElementById('preview-rec-bar').classList.remove('on');document.getElementById('preview-rec-status').textContent='⏱ 記録OFF（0.00秒精度）';document.getElementById('preview-rec-status').classList.remove('on');document.getElementById('preview-rec-toggle').textContent='記録開始';document.getElementById('preview-rec-info').textContent='';}
@@ -1275,33 +1273,50 @@ function _syncBulkFromPages(){if(_bulkDirty)return;var ta=document.getElementByI
 document.addEventListener('input',function(e){if(e.target&&e.target.id==='bulk-input')_bulkDirty=true;});
 // ★ 一括入力から作り直すとき、歌詞が変わっていない行は担当・分割・コーラス設定、ページ時間を引き継ぐ
 function _carryOverAssignments(oldPages,newPages){
+  // 旧ページ(歌詞のみ)と新ページの全歌詞行を平坦化し、行テキストの最長一致(LCS)で対応づける。
+  // 一致した行は担当・分割・コーラス等の設定をすべて引き継ぐ。ページの追加/削除/行の挿入があっても設定がずれない
   var oldLy=[],oldIl=[];
   (oldPages||[]).forEach(function(p){if(isIL(p))oldIl.push(p);else if(!isTitlePage(p))oldLy.push(p);});
-  var used=[];oldLy.forEach(function(p){used.push((p.lines||[]).map(function(){return false;}));});
-  var k=0,il=0;
+  var O=[],N=[];
+  oldLy.forEach(function(p,pi){(p.lines||[]).forEach(function(l){O.push({l:l,t:lineFullText(l),pi:pi});});});
+  var newLy=newPages.filter(function(p){return !isIL(p);});
+  newLy.forEach(function(p,pi){p.lines.forEach(function(l,j){N.push({l:l,t:l.lyric,pi:pi,j:j});});});
+  var n=O.length,m=N.length,dp=[],i,j;
+  for(i=0;i<=n;i++){dp.push(new Array(m+1).fill(0));}
+  for(i=n-1;i>=0;i--)for(j=m-1;j>=0;j--)dp[i][j]=O[i].t===N[j].t?dp[i+1][j+1]+1:Math.max(dp[i+1][j],dp[i][j+1]);
+  var map=new Array(m).fill(-1);i=0;j=0;
+  while(i<n&&j<m){if(O[i].t===N[j].t){map[j]=i;i++;j++;}else if(dp[i+1][j]>=dp[i][j+1])i++;else j++;}
+  // 一致しなかった行: 前後の一致点にはさまれた区間で、同じ順番の旧行があれば担当・コーラス設定のみ引き継ぐ（歌詞を直した行）
+  var oldUsed=new Array(n).fill(false);map.forEach(function(x){if(x>=0)oldUsed[x]=true;});
+  var weak=new Array(m).fill(-1);
+  var jj=0;
+  while(jj<m){
+    if(map[jj]>=0){jj++;continue;}
+    var js=jj;while(jj<m&&map[jj]<0)jj++;
+    var lo=js>0?map[js-1]+1:0,hi=jj<m?map[jj]:n;
+    var free=[];for(var q=lo;q<hi;q++)if(!oldUsed[q])free.push(q);
+    if(free.length===jj-js){for(var r=0;r<free.length;r++)weak[js+r]=free[r];}
+  }
+  var skip={lyric:1};
+  N.forEach(function(x,k){
+    var nl=x.l,src=null,strong=map[k]>=0;
+    if(strong)src=O[map[k]].l;else if(weak[k]>=0)src=O[weak[k]].l;
+    if(!src)return;
+    nl.parts=(src.parts||[]).slice();
+    if(src.chorusEditMode)nl.chorusEditMode=true;
+    if(strong){
+      Object.keys(src).forEach(function(key){if(!skip[key]&&key!=='parts'&&key!=='chorusEditMode'&&key!=='segments')nl[key]=JSON.parse(JSON.stringify(src[key]));});
+      if(src.segments&&src.segments.length){nl.segments=JSON.parse(JSON.stringify(src.segments));nl.lyric='';}
+    }
+  });
+  // ページ時間: 全行が同じ旧ページの行と一致し、行数も同じなら引き継ぐ。間奏は順番で引き継ぐ
+  var base=0,il=0;
   newPages.forEach(function(np){
     if(isIL(np)){if(oldIl[il]&&oldIl[il].dur)np.dur=oldIl[il].dur;il++;return;}
-    var op=oldLy[k],allSame=!!op&&(op.lines||[]).length===np.lines.length;
-    np.lines.forEach(function(nl,j){
-      var t=nl.lyric,src=null,sk=-1,sj=-1;
-      if(op&&op.lines[j]&&!used[k][j]&&lineFullText(op.lines[j])===t){src=op.lines[j];sk=k;sj=j;}
-      else{
-        for(var a=0;a<oldLy.length&&!src;a++){
-          for(var b=0;b<(oldLy[a].lines||[]).length;b++){
-            if(!used[a][b]&&lineFullText(oldLy[a].lines[b])===t&&(oldLy[a].lines[b].segments&&oldLy[a].lines[b].segments.length||(oldLy[a].lines[b].parts||[]).length||oldLy[a].lines[b].chorusEditMode)){src=oldLy[a].lines[b];sk=a;sj=b;break;}
-          }
-        }
-      }
-      if(src){
-        used[sk][sj]=true;
-        nl.parts=(src.parts||[]).slice();
-        if(src.chorusEditMode)nl.chorusEditMode=true;
-        if(src.segments&&src.segments.length){nl.segments=JSON.parse(JSON.stringify(src.segments));nl.lyric='';}
-      }
-      if(!op||!op.lines[j]||lineFullText(op.lines[j])!==t)allSame=false;
-    });
-    if(allSame&&op.dur)np.dur=op.dur;
-    k++;
+    var idx=[];np.lines.forEach(function(l,j){for(var k=0;k<N.length;k++)if(N[k].l===l){idx.push(k);break;}});
+    var ps=idx.map(function(k){return map[k]>=0?O[map[k]].pi:-1;});
+    var p0=ps[0];
+    if(p0>=0&&ps.every(function(v){return v===p0;})&&(oldLy[p0].lines||[]).length===np.lines.length&&oldLy[p0].dur)np.dur=oldLy[p0].dur;
   });
   return newPages;
 }
@@ -2596,8 +2611,8 @@ function fsStopPlay(){fsPlaying=false;clearTimeout(fsTimer);fsTbarReset();docume
 // キーイベント
 document.addEventListener('keydown',function(e){
   if(isTyping())return;
-  if(fsOpen){if(e.key==='ArrowRight'||e.key==='ArrowDown'){e.preventDefault();fsNav(1);}else if(e.key==='ArrowLeft'||e.key==='ArrowUp'){e.preventDefault();fsNav(-1);}else if(e.key===' '){e.preventDefault();fsTogglePlay();}else if(e.key==='Escape'){if(fsRecActive){fsRecActive=false;document.getElementById('fs-status-recinfo').textContent='記録停止';updateFsStatus();}else closeFS();}else if(e.key==='r'||e.key==='R'){e.preventDefault();toggleFsRecMode();}else if(e.key==='['||e.key==='、'){e.preventDefault();changePageFontScale(-0.05);}else if(e.key===']'||e.key==='。'){e.preventDefault();changePageFontScale(0.05);}return;}
-  if(document.getElementById('song-edit-form').style.display!=='none'){if(e.key===' '){e.preventDefault();togglePreviewPlay();}else if(e.key==='ArrowRight'){e.preventDefault();stopPreviewPlay();previewNext();}else if(e.key==='ArrowLeft'){e.preventDefault();stopPreviewPlay();previewPrev();}}
+  if(fsOpen){if(e.key==='ArrowRight'||e.key==='ArrowDown'){e.preventDefault();fsNav(1);}else if(e.key==='ArrowLeft'||e.key==='ArrowUp'){e.preventDefault();fsNav(-1);}else if(e.key===' '){e.preventDefault();}else if(e.key==='Escape'){if(fsRecActive){fsRecActive=false;document.getElementById('fs-status-recinfo').textContent='記録停止';updateFsStatus();}else closeFS();}else if(e.key==='['||e.key==='、'){e.preventDefault();changePageFontScale(-0.05);}else if(e.key===']'||e.key==='。'){e.preventDefault();changePageFontScale(0.05);}return;}
+  if(document.getElementById('song-edit-form').style.display!=='none'){if(e.key===' '){e.preventDefault();}else if(e.key==='ArrowRight'){e.preventDefault();stopPreviewPlay();previewNext();}else if(e.key==='ArrowLeft'){e.preventDefault();stopPreviewPlay();previewPrev();}}
 });
 var tSX=0;
 if(document.getElementById('fs-main')){document.getElementById('fs-main').addEventListener('touchstart',function(e){tSX=e.touches[0].clientX;},{passive:true});
