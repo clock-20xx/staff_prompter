@@ -345,6 +345,7 @@ input[type=text],input[type=number],textarea{font-size:15px;padding:9px 11px;}
         <div class="preview-panel-head">
           <span class="label" style="flex:1;">&#128065; プレビュー</span>
           <span id="preview-page-label" style="font-size:12px;color:#777;"></span>
+          <button class="audio-align-btn audio-align-on" id="preview-align-center" style="margin-left:6px;" onclick="setEditAlign('center')" title="文字を中央揃え">中央</button><button class="audio-align-btn" id="preview-align-left" onclick="setEditAlign('left')" title="文字を左寄せ">左寄せ</button>
           <button class="btn small" onclick="openPreviewFS()" style="margin-left:6px;">&#9974; 全画面</button>
         </div>
         <div class="preview-play-bar">
@@ -471,6 +472,7 @@ var previewRecActive=false,previewRecPageStart=0;
 var fsRecActive=false,fsRecPageStart=0;
 
 var PART_RATIO=0.25; // パート名フォントサイズ: メイン歌詞の1/4（2/3に縮小）
+var editSongAlign='center'; // ★ 楽曲作成中の曲の文字揃え: 'center' or 'left'（曲データの _align に保存）
 var lyricAlign='center'; // 歌詞表示の整列: 'center' or 'left'
 var MAX_AUTO_FS=260; // メイン歌詞フォントサイズ上限（大型モニター接続時にも十分大きく表示されるよう引き上げ）
 var PALETTE=['#ff6b6b','#ff9f43','#ffd93d','#6bcb77','#4dffb4','#4d96ff','#c77dff','#ff9ff3','#ffe66d','#48dbfb','#ff6b9d','#ffffff'];
@@ -534,6 +536,7 @@ function setPrompterSongAlign(si, align){
 // 現在ページの有効な整列（曲設定 → デフォルト:中央）
 function _getEffectiveAlign(p){
   if(isTitlePage(p)||isIL(p))return 'center';
+  if(p._songIdx===undefined)return editSongAlign; // 楽曲作成のプレビュー（編集中の曲）
   var si=p._songIdx;
   if(si!==undefined&&si>=0&&si<prompterSongs.length&&prompterSongs[si]._align)return prompterSongs[si]._align;
   return 'center'; // ★ デフォルトは中央揃え
@@ -1169,6 +1172,14 @@ function previewRecordPage(fromPage,capturedNow){
 function previewNext(){if(!editPages.length||previewPage>=editPages.length-1)return;var n=Date.now();previewRecordPage(previewPage,n);previewPage++;renderPreview();}
 function previewPrev(){if(previewPage<=0)return;var n=Date.now();if(previewRecActive){previewRecPageStart=n;document.getElementById('preview-rec-info').textContent='P'+previewPage+'戻り計測中';}previewPage--;renderPreview();}
 function previewReset(){previewPage=0;stopPreviewPlay();if(previewRecActive){previewRecPageStart=Date.now();document.getElementById('preview-rec-info').textContent='P1 計測中';}renderPreview();}
+function _setEditAlignUI(a){
+  editSongAlign=a==='left'?'left':'center';
+  var c=document.getElementById('preview-align-center'),l=document.getElementById('preview-align-left');
+  if(c)c.className='audio-align-btn'+(editSongAlign==='center'?' audio-align-on':'');
+  if(l)l.className='audio-align-btn'+(editSongAlign==='left'?' audio-align-on':'');
+}
+// ★ 文字揃え（中央/左）の切り替え。プレビュー・全画面・pptx書き出しに反映される
+function setEditAlign(a){_setEditAlignUI(a);renderPreview();}
 function renderPreview(){
   if(!editPages.length){var pt=document.getElementById('preview-text');while(pt.firstChild)pt.removeChild(pt.firstChild);pt.appendChild(Object.assign(document.createElement('span'),{textContent:'ページを追加するとプレビューできます',style:'color:rgba(255,255,255,.3);font-size:14px;'}));document.getElementById('preview-badge').textContent='';document.getElementById('preview-next-row').className='preview-next-row hidden';document.getElementById('preview-tbar').style.width='0%';return;}
   if(previewPage>=editPages.length)previewPage=editPages.length-1;if(previewPage<0)previewPage=0;
@@ -1245,8 +1256,8 @@ function renderSongList(){
   el.innerHTML=html;updateSongFileLabel();
 }
 function resetAllPreview(){stopPreviewPlay();previewRecActive=false;document.getElementById('preview-rec-bar').classList.remove('on');document.getElementById('preview-rec-status').textContent='⏱ 記録OFF（0.00秒精度）';document.getElementById('preview-rec-status').classList.remove('on');document.getElementById('preview-rec-toggle').textContent='記録開始';document.getElementById('preview-rec-info').textContent='';}
-function newSong(){_bulkDirty=false;editSongIdx=-1;editPages=[];editSongMembers=[];previewPage=0;resetAllPreview();document.getElementById('song-title').value='';document.getElementById('song-artist').value='';document.getElementById('bulk-input').value='';renderMemberList('song');renderPageList();renderPreview();document.getElementById('song-edit-form').style.display='flex';renderSongList();}
-function editSong(i){_bulkDirty=false;editSongIdx=i;previewPage=0;resetAllPreview();editPages=JSON.parse(JSON.stringify(songs[i].pages));
+function newSong(){_bulkDirty=false;_setEditAlignUI('center');editSongIdx=-1;editPages=[];editSongMembers=[];previewPage=0;resetAllPreview();document.getElementById('song-title').value='';document.getElementById('song-artist').value='';document.getElementById('bulk-input').value='';renderMemberList('song');renderPageList();renderPreview();document.getElementById('song-edit-form').style.display='flex';renderSongList();}
+function editSong(i){_bulkDirty=false;_setEditAlignUI(songs[i]&&songs[i]._align==='left'?'left':'center');editSongIdx=i;previewPage=0;resetAllPreview();editPages=JSON.parse(JSON.stringify(songs[i].pages));
   // ★ 旧データのデフォルト30秒を60秒に自動変換
   for(var pi=0;pi<editPages.length;pi++){if(editPages[pi].dur===30)editPages[pi].dur=60;}
   editSongMembers=JSON.parse(JSON.stringify(songs[i].members||[]));document.getElementById('song-title').value=songs[i].title||'';document.getElementById('song-artist').value=songs[i].artist||'';document.getElementById('bulk-input').value=_bulkTextFromPages();renderMemberList('song');renderPageList();
@@ -1899,7 +1910,9 @@ function buildSongEntry(){
   // ★ 歌詞が空のページが1枚だけの曲（=タイトルだけの曲）は、真っ黒なページを作らず「ページなし」にする
   pgs=_dropSoleBlankPage(pgs);
   var id=editSongIdx===-1?uid():(songs[editSongIdx]&&songs[editSongIdx]._id)||uid();
-  return{_id:id,title:title,artist:artist,pages:pgs,members:JSON.parse(JSON.stringify(editSongMembers))};
+  var _ent={_id:id,title:title,artist:artist,pages:pgs,members:JSON.parse(JSON.stringify(editSongMembers))};
+  if(editSongAlign==='left')_ent._align='left';
+  return _ent;
 }
 function saveSongAndDownload(){if(slDetailSongIdx>=0){var _e=buildSongEntry();closeSlSongDetail(false);downloadSongJSON(_e.title,_e.artist,_e.pages,_e.members,_e._id);return;}var entry=buildSongEntry();if(editSongIdx===-1)songs.push(entry);else songs[editSongIdx]=entry;editSongIdx=-1;editPages=[];editSongMembers=[];resetAllPreview();document.getElementById('song-edit-form').style.display='none';renderSongList();downloadSongJSON(entry.title,entry.artist,entry.pages,entry.members,entry._id);}
 function saveSongOnly(){if(slDetailSongIdx>=0){closeSlSongDetail(false);return;}var entry=buildSongEntry();if(editSongIdx===-1)songs.push(entry);else songs[editSongIdx]=entry;editSongIdx=-1;editPages=[];editSongMembers=[];resetAllPreview();document.getElementById('song-edit-form').style.display='none';renderSongList();}
