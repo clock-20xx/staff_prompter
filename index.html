@@ -308,6 +308,39 @@ input[type=text],input[type=number],textarea{font-size:15px;padding:9px 11px;}
 .audio-assign-btn,.audio-align-btn,.audio-play-btn,.audio-del-btn{font-size:13px;padding:5px 9px;}
 .tab-bar{gap:4px;}.tab-btn{min-width:0;}
 @media (max-width:520px){.tab-btn{font-size:12px;padding:11px 1px;}.audio-row{flex-wrap:wrap;}.audio-row-title{min-width:40%;}}
+/* ===== タッチ端末(スマホ/iPad)対応 ===== */
+html{-webkit-text-size-adjust:100%;}
+button,.btn,.tab-btn,.list-item,.part-chip,label,input,select,textarea,.audio-row,#fs-main{touch-action:manipulation;}
+#fs{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;}
+#fs-main{touch-action:pan-y;}
+body{overscroll-behavior-y:contain;}
+#fs-close{top:calc(10px + env(safe-area-inset-top,0px));left:calc(10px + env(safe-area-inset-left,0px));}
+#fs-main{padding-top:calc(46px + env(safe-area-inset-top,0px));padding-left:max(clamp(12px,3vw,60px),env(safe-area-inset-left,0px));padding-right:max(clamp(12px,3vw,60px),env(safe-area-inset-right,0px));}
+#fs-status-bar{flex-wrap:wrap;row-gap:6px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));}
+#fs-audio-bar{padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px));}
+.fs-nav-btn{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);color:#ddd;border-radius:6px;padding:4px 14px;font-size:14px;cursor:pointer;flex-shrink:0;}
+.fs-nav-btn:active{background:rgba(255,255,255,.28);}
+.audio-row-handle{touch-action:none;}
+.audio-row.touch-drag{opacity:.55;}
+@media (pointer:coarse){
+  .btn,.btn.small,label.btn{min-height:42px;}
+  .tab-btn{min-height:44px;}
+  .part-chip{padding:8px 13px;font-size:14px;}
+  input[type=text],input[type=number],input[type=search],select,textarea{font-size:16px;}
+  .audio-row-handle{font-size:22px;padding:10px 12px;}
+  .audio-row button,.audio-row-track{min-height:40px;}
+  .audio-detail-btn,.audio-assign-btn,.audio-align-btn,.audio-play-btn,.audio-del-btn{min-height:40px;min-width:40px;}
+  .prompter-doc-tab button{min-width:36px;min-height:36px;}
+  #fs-close{padding:12px 18px;font-size:15px;}
+  .fs-open-btn{padding:10px 14px!important;font-size:14px!important;}
+  .fs-ap-ctrl{width:42px;height:42px;font-size:16px;}
+  #fs-ap-seek{height:30px;}
+  .fs-nav-btn{min-height:42px;min-width:56px;font-size:18px;}
+  #fs-status-bar button{min-height:40px;min-width:40px;padding:6px 14px!important;font-size:15px!important;}
+  .seg-split-gap{min-width:14px;}
+  input[type=range]{height:30px;}
+}
+@media (max-width:520px){#fs-dur-label{display:none;}#fs-status-bar{gap:8px;}#fs-ap-time{font-size:11px;}#fs-ap-fname{font-size:14px;}}
 </style>
 
 <div id="app">
@@ -427,6 +460,9 @@ input[type=text],input[type=number],textarea{font-size:15px;padding:9px 11px;}
     </div>
   </div>
   <div id="fs-status-bar">
+    <button class="fs-nav-btn" id="fs-nav-prev" onclick="fsNav(-1)" title="前のページ">&#9664;</button>
+    <button class="fs-nav-btn" id="fs-nav-play" style="display:none;" onclick="fsTogglePlay()" title="自動送り 再生/停止">自動送り</button>
+    <button class="fs-nav-btn" id="fs-nav-next" onclick="fsNav(1)" title="次のページ">&#9654;</button>
     <div id="fs-status-song" style="display:none;"></div>
     <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
       <button onclick="changePageFontScale(-0.05)" style="background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);color:#ccc;border-radius:4px;padding:1px 8px;font-size:14px;cursor:pointer;">−</button>
@@ -2630,6 +2666,43 @@ document.addEventListener('keydown',function(e){
 var tSX=0;
 if(document.getElementById('fs-main')){document.getElementById('fs-main').addEventListener('touchstart',function(e){tSX=e.touches[0].clientX;},{passive:true});
 document.getElementById('fs-main').addEventListener('touchend',function(e){var dx=tSX-e.changedTouches[0].clientX;if(Math.abs(dx)>40){if(dx>0)fsNav(1);else fsNav(-1);}},{passive:true});}
+// ===== タッチ操作: 全画面のタップでページ送り（左30%=戻る／それ以外=進む。スワイプは従来どおり） =====
+(function(){
+  var fm=document.getElementById('fs-main');if(!fm)return;
+  var sx=0,sy=0,st=0;
+  fm.addEventListener('touchstart',function(e){var t=e.touches[0];sx=t.clientX;sy=t.clientY;st=Date.now();},{passive:true});
+  fm.addEventListener('touchend',function(e){
+    if(!fsOpen||e.changedTouches.length!==1)return;
+    var t=e.changedTouches[0];
+    if(Math.abs(t.clientX-sx)>10||Math.abs(t.clientY-sy)>10||Date.now()-st>450)return;
+    var r=fm.getBoundingClientRect();
+    fsNav((t.clientX-r.left)<r.width*0.3?-1:1);
+  },{passive:true});
+})();
+// ===== タッチ操作: 曲順の並び替え（☰ をドラッグ。PCのドラッグ&ドロップと併用） =====
+(function(){
+  var el=document.getElementById('audio-list');if(!el)return;
+  var src=-1,over=null,row0=null;
+  function clearOver(){var rs=el.querySelectorAll('.drop-over');for(var i=0;i<rs.length;i++)rs[i].classList.remove('drop-over');}
+  el.addEventListener('touchstart',function(e){
+    var hd=e.target&&e.target.closest?e.target.closest('.audio-row-handle'):null;if(!hd)return;
+    src=parseInt(hd.getAttribute('data-i'),10);over=null;row0=hd.closest('.audio-row');if(row0)row0.classList.add('touch-drag');
+  },{passive:true});
+  el.addEventListener('touchmove',function(e){
+    if(src<0)return;e.preventDefault();
+    var t=e.touches[0];
+    if(t.clientY<70)window.scrollBy(0,-14);else if(t.clientY>window.innerHeight-70)window.scrollBy(0,14);
+    var tg=document.elementFromPoint(t.clientX,t.clientY);var r=tg&&tg.closest?tg.closest('.audio-row'):null;
+    clearOver();over=null;if(r&&r.getAttribute('data-i')!==null){r.classList.add('drop-over');over=parseInt(r.getAttribute('data-i'),10);}
+  },{passive:false});
+  function end(commit){
+    if(src<0)return;
+    var from=src,to=over;src=-1;over=null;clearOver();if(row0)row0.classList.remove('touch-drag');row0=null;
+    if(commit&&to!==null&&to!==from&&!isNaN(to))moveSongTo(from,to);
+  }
+  el.addEventListener('touchend',function(){end(true);},{passive:true});
+  el.addEventListener('touchcancel',function(){end(false);},{passive:true});
+})();
 window.addEventListener('resize',function(){if(fsOpen&&fsCurrentPages().length)setTimeout(fsRender,30);if(pages.length)renderPage();});
 renderSongList();
 
