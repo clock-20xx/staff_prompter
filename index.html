@@ -146,6 +146,8 @@ textarea{resize:vertical;font-family:monospace;line-height:1.7;}
 .seg-split-hint{font-size:11px;color:rgba(140,170,255,.65);padding:6px 8px 0;}
 .seg-split-text{display:flex;flex-wrap:wrap;align-items:stretch;padding:8px;font-size:18px;line-height:1.7;color:#fff;}
 .seg-split-char{padding:2px 1px;white-space:pre;}
+.seg-split-char.del{cursor:pointer;border-radius:3px;outline:1px dashed rgba(255,120,120,.35);margin:0 1px;padding:2px 3px;}
+.seg-split-char.del:hover,.seg-split-char.del:active{background:rgba(255,80,80,.35);}
 .seg-split-gap{display:flex;align-items:center;justify-content:center;width:14px;align-self:stretch;cursor:pointer;position:relative;}
 .seg-split-gap::after{content:'';display:block;width:2px;align-self:stretch;margin:2px 0;background:rgba(255,255,255,.15);border-radius:1px;}
 .seg-split-gap:hover::after{background:rgba(120,170,255,.6);width:3px;}
@@ -366,7 +368,7 @@ body{overscroll-behavior-y:contain;}
       </div>
       <div id="song-bulk-block" style="border:1px solid #444;border-radius:8px;overflow:hidden;">
         <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:#1e1e1e;border-bottom:1px solid #333;">
-          <span class="label" style="flex:1;">歌詞を一括入力</span><span class="hint">空行でページ区切り / 「間奏」で間奏ページ</span>
+          <span class="label" style="flex:1;">歌詞を一括入力</span><span class="hint">空行でページ区切り</span>
         </div>
         <div style="padding:10px;display:flex;flex-direction:column;gap:8px;background:#161616;">
           <textarea id="bulk-input" rows="5" placeholder="はじまりの声が&#10;夜明けを呼んでいる&#10;&#10;間奏&#10;&#10;君と歩いた道&#10;まだ覚えているよ"></textarea>
@@ -411,7 +413,6 @@ body{overscroll-behavior-y:contain;}
         <span class="label">ページ一覧</span>
         <div class="row" style="gap:5px;">
           <button class="btn small dashed" onclick="addPage()">+ 歌詞</button>
-          <button class="btn small dashed" style="color:rgba(160,160,255,.9);border-color:rgba(120,120,200,.5);" onclick="addInterlude()">+ 間奏</button>
         </div>
       </div>
       <div id="page-list"></div>
@@ -511,7 +512,7 @@ var PART_RATIO=0.25; // パート名フォントサイズ: メイン歌詞の1/4
 var editSongAlign='center'; // ★ 楽曲作成中の曲の文字揃え: 'center' or 'left'（曲データの _align に保存）
 var lyricAlign='center'; // 歌詞表示の整列: 'center' or 'left'
 var MAX_AUTO_FS=260; // メイン歌詞フォントサイズ上限（大型モニター接続時にも十分大きく表示されるよう引き上げ）
-var PALETTE=['#ff6b6b','#ff9f43','#ffd93d','#6bcb77','#4dffb4','#4d96ff','#c77dff','#ff9ff3','#ffe66d','#48dbfb','#ff6b9d','#ffffff'];
+var PALETTE=['#ff5a5a','#ff9f43','#ffd93d','#b8f23d','#3ddc6a','#2de2c4','#00e5ff','#4d96ff','#8c7bff','#c77dff','#ff2bd6','#ff6b9d','#ffffff']; // 暗いステージの黒背景で見やすい明るめの15色
 var INTERLUDE_KW=['間奏','interlude','INTERLUDE','Interlude'];
 
 function uid(){return '_'+Math.random().toString(36).slice(2,9);}
@@ -1112,11 +1113,15 @@ function applyLyricColor(el,parts,fn,colorMap){
     return;
   }
   // 複数人: linear-gradientで縦に分割（Safariでも動く）
+  // ★ 色の帯は「行ボックス全体」ではなく「文字が実際に描かれる範囲(上下14%を除く)」を等分する。
+  //   行の上下の余白に色が割り当てられて端の色が見えなくなるのを防ぎ、帯の間には細い隙間(透明)を入れて境目をはっきり見せる
   var n=colors.length;var stops=[];
+  var LO=22,HI=78,GAP=2,span=HI-LO;
   for(var j=0;j<n;j++){
-    var s=(j/n*100).toFixed(2)+'%';
-    var e=((j+1)/n*100).toFixed(2)+'%';
-    stops.push(colors[j]+' '+s+','+colors[j]+' '+e);
+    var s0=(j===0)?0:(LO+span*j/n+GAP/2);
+    var e0=(j===n-1)?100:(LO+span*(j+1)/n-GAP/2);
+    stops.push(colors[j]+' '+s0.toFixed(2)+'%,'+colors[j]+' '+e0.toFixed(2)+'%');
+    if(j<n-1)stops.push('transparent '+e0.toFixed(2)+'%,transparent '+(LO+span*(j+1)/n+GAP/2).toFixed(2)+'%');
   }
   el.style.backgroundImage='linear-gradient(to bottom,'+stops.join(',')+')';
   el.style.webkitBackgroundClip='text';
@@ -1292,8 +1297,8 @@ function renderSongList(){
   el.innerHTML=html;updateSongFileLabel();
 }
 function resetAllPreview(){stopPreviewPlay();previewRecActive=false;document.getElementById('preview-rec-bar').classList.remove('on');document.getElementById('preview-rec-status').textContent='⏱ 記録OFF（0.00秒精度）';document.getElementById('preview-rec-status').classList.remove('on');document.getElementById('preview-rec-toggle').textContent='記録開始';document.getElementById('preview-rec-info').textContent='';}
-function newSong(){_bulkDirty=false;_setEditAlignUI('center');editSongIdx=-1;editPages=[];editSongMembers=[];previewPage=0;resetAllPreview();document.getElementById('song-title').value='';document.getElementById('song-artist').value='';document.getElementById('bulk-input').value='';renderMemberList('song');renderPageList();renderPreview();document.getElementById('song-edit-form').style.display='flex';renderSongList();}
-function editSong(i){_bulkDirty=false;_setEditAlignUI(songs[i]&&songs[i]._align==='left'?'left':'center');editSongIdx=i;previewPage=0;resetAllPreview();editPages=JSON.parse(JSON.stringify(songs[i].pages));
+function newSong(){_bulkDirty=false;segDelKey='';_setEditAlignUI('center');editSongIdx=-1;editPages=[];editSongMembers=[];previewPage=0;resetAllPreview();document.getElementById('song-title').value='';document.getElementById('song-artist').value='';document.getElementById('bulk-input').value='';renderMemberList('song');renderPageList();renderPreview();document.getElementById('song-edit-form').style.display='flex';renderSongList();}
+function editSong(i){_bulkDirty=false;segDelKey='';_setEditAlignUI(songs[i]&&songs[i]._align==='left'?'left':'center');editSongIdx=i;previewPage=0;resetAllPreview();editPages=JSON.parse(JSON.stringify(songs[i].pages));
   // ★ 旧データのデフォルト30秒を60秒に自動変換
   for(var pi=0;pi<editPages.length;pi++){if(editPages[pi].dur===30)editPages[pi].dur=60;}
   editSongMembers=JSON.parse(JSON.stringify(songs[i].members||[]));document.getElementById('song-title').value=songs[i].title||'';document.getElementById('song-artist').value=songs[i].artist||'';document.getElementById('bulk-input').value=_bulkTextFromPages();renderMemberList('song');renderPageList();
@@ -1740,6 +1745,22 @@ function removeSegment(pi,li,si){
 }
 // ★ 分割位置タップ方式：文字と文字の間の「区切り」をタップして分割/結合する。
 //   歌詞を打ち直す必要がなく、実際の文字列をそのまま切っているので直感的。
+// ★ 分割後の文字削除モード（「🗑 文字を消す」ON中は、文字をタップするとその文字が消える）
+var segDelKey='';
+function toggleSegDelMode(pi,li){var k=pi+'_'+li;segDelKey=(segDelKey===k)?'':k;renderPageList();}
+function deleteSegChar(pi,li,c){
+  saveSegInputs();
+  var ln=editPages[pi].lines[li];var segs=ln.segments||[];
+  var out=[],acc=0,i;
+  for(i=0;i<segs.length;i++){
+    var chars=strToChars(segs[i].text),keep=[];
+    for(var k=0;k<chars.length;k++){if(acc+k!==c)keep.push(chars[k]);}
+    acc+=chars.length;
+    if(keep.length)out.push({text:keep.join(''),parts:(segs[i].parts||[]).slice()});
+  }
+  ln.segments=out.length?out:[{text:'',parts:[]}];
+  renderPageList();renderPreview();
+}
 function toggleSegSplitPoint(pi,li,pos){
   saveSegInputs();
   var ln=editPages[pi].lines[li];
@@ -1783,7 +1804,8 @@ function buildSegSplitHTML(pi,li){
   for(var i=0;i<segs.length;i++){offsets.push(acc);acc+=strToChars(segs[i].text).length;}
   offsets.push(acc);
   var chars=strToChars(fullText); // ★ 絵文字（サロゲートペア）を1文字として正しく分割
-  var html='<div class="seg-split-hint">✂ 文字の間をタップして分割位置を指定 / 下でパート担当を割り当て</div>';
+  var delOn=(segDelKey===pi+'_'+li);
+  var html='<div class="seg-split-hint">'+(delOn?'🗑 消したい文字をタップ（タップした文字が削除されます）':'✂ 文字の間をタップして分割位置を指定 / 下でパート担当を割り当て')+' <button class="seg-mode-btn'+(delOn?' active':'')+'" style="margin-left:6px;" onclick="toggleSegDelMode('+pi+','+li+')">'+(delOn?'✓ 消去を終了':'🗑 文字を消す')+'</button></div>';
   html+='<div class="seg-split-text">';
   for(var c=0;c<chars.length;c++){
     var segIdx=0;
@@ -1791,11 +1813,11 @@ function buildSegSplitHTML(pi,li){
     var seg=segs[segIdx];
     var color=(seg.parts&&seg.parts.length)?getMCE(seg.parts[0]):'rgba(255,255,255,.9)';
     var ch=chars[c]===' '?'&nbsp;':esc(chars[c]);
-    html+='<span class="seg-split-char" style="color:'+color+';">'+ch+'</span>';
+    html+='<span class="seg-split-char'+(delOn?' del':'')+'" style="color:'+color+';"'+(delOn?' onclick="deleteSegChar('+pi+','+li+','+c+')"':'')+'>'+ch+'</span>';
     if(c<chars.length-1){
       var gapPos=c+1;
       var isSplit=offsets.indexOf(gapPos)>=0&&gapPos>0&&gapPos<acc;
-      html+='<span class="seg-split-gap'+(isSplit?' active':'')+'" onclick="toggleSegSplitPoint('+pi+','+li+','+gapPos+')" title="'+(isSplit?'タップで結合':'タップでここを分割')+'"></span>';
+      html+='<span class="seg-split-gap'+(isSplit?' active':'')+'" '+(delOn?'':'onclick="toggleSegSplitPoint('+pi+','+li+','+gapPos+')"')+' title="'+(isSplit?'タップで結合':'タップでここを分割')+'"></span>';
     }
   }
   html+='</div>';
@@ -1832,7 +1854,7 @@ function toggleLyricMode(pi,li){
 function renderPageList(){
   _syncBulkFromPages();
   var el=document.getElementById('page-list');
-  if(!editPages.length){el.innerHTML='<div class="hint" style="padding:8px 0;">「ページに変換」または「+ 歌詞 / + 間奏」してください。</div>';return;}
+  if(!editPages.length){el.innerHTML='<div class="hint" style="padding:8px 0;">「ページに変換」または「+ 歌詞」してください。</div>';return;}
   var html='';
   for(var i=0;i<editPages.length;i++){var p=editPages[i],il=isIL(p);html+='<div class="page-card-wrap" data-idx="'+i+'"><div class="page-divider"><div class="page-divider-line"></div><div class="page-divider-badge">PAGE '+(i+1)+(il?' — 間奏':'')+'</div><div class="page-divider-line"></div>'+(editPages.length>1?'<button class="btn small danger" onclick="removePage('+i+')" style="padding:2px 7px;font-size:12px;">削除</button>':'')+
   '</div><div class="page-card'+(il?' interlude':'')+'">';
