@@ -2066,7 +2066,8 @@ function docSavePptx(){
 }
 function docSaveAllPptx(){
   if(!prompterDocs.length)return;
-  var fname=(_lastBookName||'setlists_'+new Date().toISOString().slice(0,10)).replace(/\.json$/i,'')+'.pptx';
+  // ★ 既定のファイル名は「いま選択して開いているセットリスト」の名前（直前に保存/開いたファイル名ではない）
+  var _cd=_curDoc();var fname=_safeFileName(_cd&&_cd.label,'setlists')+'.pptx';
   showFileSaveModal('開いている全セットリストをpptxで保存',fname,function(name){
     if(!name)return;exportPptx({type:'setlistbook',setlists:prompterDocs.map(_docPayload)},_pptxName(name,'setlists'));
   });
