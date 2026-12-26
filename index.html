@@ -371,7 +371,7 @@ body{overscroll-behavior-y:contain;}
           <span class="label" style="flex:1;">歌詞を一括入力</span><span class="hint">空行でページ区切り</span>
         </div>
         <div style="padding:10px;display:flex;flex-direction:column;gap:8px;background:#161616;">
-          <textarea id="bulk-input" rows="5" placeholder="はじまりの声が&#10;夜明けを呼んでいる&#10;&#10;間奏&#10;&#10;君と歩いた道&#10;まだ覚えているよ"></textarea>
+          <textarea id="bulk-input" rows="5" placeholder="はじまりの声が&#10;夜明けを呼んでいる&#10;&#10;君と歩いた道&#10;まだ覚えているよ"></textarea>
           <label class="btn dashed" style="width:100%;padding:6px;text-align:center;cursor:pointer;display:block;font-size:12px;">&#128196; PowerPointから取り込む（.pptx）<input type="file" accept=".pptx" style="display:none;" onchange="importPptxToBulk(this)"/></label>
           <button class="btn small" style="width:100%;" onclick="parseBulk()">ページに変換</button>
         </div>
@@ -932,7 +932,7 @@ function _exTheme(){
     +'<a:fontScheme name="Lyrics"><a:majorFont><a:latin typeface="'+_EX_PPT_FONT+'"/><a:ea typeface="'+_EX_PPT_FONT+'"/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="'+_EX_PPT_FONT+'"/><a:ea typeface="'+_EX_PPT_FONT+'"/><a:cs typeface=""/></a:minorFont></a:fontScheme>'
     +'<a:fmtScheme name="Lyrics"><a:fillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:fillStyleLst><a:lnStyleLst>'+fl+fl+fl+'</a:lnStyleLst><a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle></a:effectStyleLst><a:bgFillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>';
 }
-function _exPackage(slideXmls,title){
+function _exPackage(slideXmls,title,meta){
   var n=slideXmls.length,files=[];
   var ct=_PPTX_XMLH+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'
     +'<Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/>'
@@ -948,7 +948,9 @@ function _exPackage(slideXmls,title){
   var now=new Date().toISOString().replace(/\.\d+Z$/,'Z');
   files.push({name:'docProps/core.xml',data:_PPTX_XMLH+'<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>'+_xe(title||'')+'</dc:title><dc:creator>Live Lyric Prompter</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">'+now+'</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">'+now+'</dcterms:modified></cp:coreProperties>'});
   files.push({name:'docProps/app.xml',data:_PPTX_XMLH+'<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>Live Lyric Prompter</Application><Slides>'+n+'</Slides></Properties>'});
+  if(meta){files.push({name:'customXml/item1.xml',data:_PPTX_XMLH+'<lyricPrompter xmlns="urn:live-lyric-prompter:v1">'+_xe(meta)+'</lyricPrompter>'});}
   var prsRels='<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideMaster" Target="slideMasters/slideMaster1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme" Target="theme/theme1.xml"/>';
+  if(meta)prsRels+='<Relationship Id="rIdLP1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/customXml" Target="../customXml/item1.xml"/>';
   var sldIds='';
   for(var j=1;j<=n;j++){prsRels+='<Relationship Id="rId'+(j+2)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide'+j+'.xml"/>';sldIds+='<p:sldId id="'+(255+j)+'" r:id="rId'+(j+2)+'"/>';}
   files.push({name:'ppt/presentation.xml',data:_PPTX_XMLH+'<p:presentation '+_PPTX_NS+'><p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst><p:sldIdLst>'+sldIds+'</p:sldIdLst><p:sldSz cx="12192000" cy="6858000"/><p:notesSz cx="6858000" cy="9144000"/><p:defaultTextStyle><a:defPPr><a:defRPr lang="ja-JP"/></a:defPPr></p:defaultTextStyle></p:presentation>'});
@@ -973,6 +975,18 @@ function _exProgress(msg){
   el.textContent=msg;
 }
 var _exBusy=false;
+// ★ パート担当・分割・コーラス・メンバー色などをpptxの中(customXml)に保存し、再読み込みで復元できるようにする
+function _exMetaFrom(payload){
+  try{
+    var songs=[];
+    if(payload.type==='setlistbook'&&payload.setlists){payload.setlists.forEach(function(sl){(sl.songs||[]).forEach(function(x){songs.push(x);});});}
+    else if(payload.type==='setlist'&&payload.songs){songs=payload.songs;}
+    else songs=[payload];
+    var out=songs.map(function(x){return {title:x.title||'',artist:x.artist||'',members:(x.members||[]).map(function(m){return {name:m.name,color:m.color};}),
+      pages:(x.pages||[]).filter(function(p){return p&&p.type!=='title';}).map(function(p){return JSON.parse(JSON.stringify(p));})};});
+    return JSON.stringify({v:1,songs:out});
+  }catch(e){return '';}
+}
 function exportPptx(payload,fname){
   if(_exBusy)return;
   var slides=_exSlidesFrom(payload);
@@ -984,7 +998,7 @@ function exportPptx(payload,fname){
       var cv=document.createElement('canvas'),ctx=cv.getContext('2d');
       var xmls=slides.map(function(s,i){return _exBuildSlide(s,ctx,slides[i+1]);});
       var title=payload.name||payload.title||(payload.setlists&&payload.setlists[0]&&payload.setlists[0].name)||'';
-      var blob=_exPackage(xmls,title);
+      var blob=_exPackage(xmls,title,_exMetaFrom(payload));
       _exProgress('');_exBusy=false;
       downloadBlob(blob,fname);
     }catch(e){_exProgress('');_exBusy=false;alert('pptxを作成できませんでした：'+e.message);}
@@ -1301,8 +1315,8 @@ function renderSongList(){
   el.innerHTML=html;updateSongFileLabel();
 }
 function resetAllPreview(){stopPreviewPlay();previewRecActive=false;document.getElementById('preview-rec-bar').classList.remove('on');document.getElementById('preview-rec-status').textContent='⏱ 記録OFF（0.00秒精度）';document.getElementById('preview-rec-status').classList.remove('on');document.getElementById('preview-rec-toggle').textContent='記録開始';document.getElementById('preview-rec-info').textContent='';}
-function newSong(){_bulkDirty=false;segDelKey='';_setEditAlignUI('center');editSongIdx=-1;editPages=[];editSongMembers=[];previewPage=0;resetAllPreview();document.getElementById('song-title').value='';document.getElementById('song-artist').value='';document.getElementById('bulk-input').value='';renderMemberList('song');renderPageList();renderPreview();document.getElementById('song-edit-form').style.display='flex';renderSongList();}
-function editSong(i){_bulkDirty=false;segDelKey='';_setEditAlignUI(songs[i]&&songs[i]._align==='left'?'left':'center');editSongIdx=i;previewPage=0;resetAllPreview();editPages=JSON.parse(JSON.stringify(songs[i].pages));
+function newSong(){_pptxCarryPages=[];_pptxCarryMembers=[];_pptxHadMeta=false;_bulkDirty=false;segDelKey='';_setEditAlignUI('center');editSongIdx=-1;editPages=[];editSongMembers=[];previewPage=0;resetAllPreview();document.getElementById('song-title').value='';document.getElementById('song-artist').value='';document.getElementById('bulk-input').value='';renderMemberList('song');renderPageList();renderPreview();document.getElementById('song-edit-form').style.display='flex';renderSongList();}
+function editSong(i){_pptxCarryPages=[];_pptxCarryMembers=[];_pptxHadMeta=false;_bulkDirty=false;segDelKey='';_setEditAlignUI(songs[i]&&songs[i]._align==='left'?'left':'center');editSongIdx=i;previewPage=0;resetAllPreview();editPages=JSON.parse(JSON.stringify(songs[i].pages));
   _stripLegacyDur(editPages); // 旧データの初期値(60/30秒)は「時間なし」に
   editSongMembers=JSON.parse(JSON.stringify(songs[i].members||[]));document.getElementById('song-title').value=songs[i].title||'';document.getElementById('song-artist').value=songs[i].artist||'';document.getElementById('bulk-input').value=_bulkTextFromPages();renderMemberList('song');renderPageList();
   document.getElementById('song-edit-form').style.display='flex';
@@ -1321,7 +1335,7 @@ function lineFullText(l){
 }
 var _bulkDirty=false;
 // ★ ページ一覧 → 一括入力欄のテキスト（間奏は「間奏」ブロックとして含める。含めないと再変換で間奏が消える）
-function _bulkTextFromPages(){return editPages.filter(function(p){return !isTitlePage(p);}).map(function(p){return isIL(p)?'間奏':(p.lines||[]).map(function(l){return lineFullText(l);}).join('\n');}).join('\n\n');}
+function _bulkTextFromPages(){return editPages.filter(function(p){return !isTitlePage(p)&&!isIL(p);}).map(function(p){return (p.lines||[]).map(function(l){return lineFullText(l);}).join('\n');}).join('\n\n');}
 // ★ ページ一覧側で編集（歌詞・分割・ページ追加削除など）した内容を一括入力欄へ反映する。
 //   ユーザーが一括入力欄を未変換のまま編集中(_bulkDirty)のときは上書きしない
 function _syncBulkFromPages(){if(_bulkDirty)return;var ta=document.getElementById('bulk-input');if(ta)ta.value=_bulkTextFromPages();}
@@ -1396,11 +1410,10 @@ function parseBulk(){
     while(bLines.length&&bLines[0].trim()==='')bLines.shift();
     while(bLines.length&&bLines[bLines.length-1].trim()==='')bLines.pop();
     if(!bLines.length)continue;
-    if(bLines.length===1&&isInterludeBlock(bLines[0])){result.push({type:'interlude',lines:[]});continue;}
-    var lns=[];for(var j=0;j<bLines.length;j++){var line=bLines[j].trim();if(isInterludeBlock(line)){if(lns.length>0){result.push({type:'lyric',lines:lns});lns=[];}result.push({type:'interlude',lines:[]});}else lns.push({parts:[],lyric:bLines[j]});}
+    var lns=[];for(var j=0;j<bLines.length;j++){lns.push({parts:[],lyric:bLines[j]});}
     if(lns.length>0)result.push({type:'lyric',lines:lns});
   }
-  if(!result.length){alert('歌詞を入力してください');return;}result=_carryOverAssignments(editPages,result);editPages=result;previewPage=0;_bulkDirty=false;renderPageList();renderPreview();
+  if(!result.length){alert('歌詞を入力してください');return;}result=_carryOverAssignments(editPages.concat(_pptxCarryPages),result);_applyPptxCarryMembers(result);editPages=result;previewPage=0;_bulkDirty=false;renderPageList();renderPreview();
 }
 
 // ══════════════════════════════════════════════════════════
@@ -1535,15 +1548,29 @@ function _pptxParagraphToLines(paraEl){
 }
 // ★ 取り込み本体：ファイル選択 → ZIP解析 → スライド順を解決 → 歌詞一括入力欄へ挿入
 var _pptxImporting=false;
+var _pptxCarryPages=[],_pptxCarryMembers=[],_pptxHadMeta=false;
+// 「ページに変換」時、pptxに埋め込まれていたメンバーのうち、使われているパート名を登録する（同名が既にあればそのまま）
+function _applyPptxCarryMembers(pages){
+  if(!_pptxCarryMembers.length)return;
+  var used={};
+  pages.forEach(function(p){(p.lines||[]).forEach(function(l){(l.parts||[]).forEach(function(n){used[n]=1;});(l.segments||[]).forEach(function(sg){(sg.parts||[]).forEach(function(n){used[n]=1;});});});});
+  var added=false;
+  _pptxCarryMembers.forEach(function(m){
+    if(!used[m.name])return;
+    if(editSongMembers.some(function(x){return x.name===m.name;}))return;
+    editSongMembers.push({id:uid(),name:m.name,color:m.color});added=true;
+  });
+  if(added)renderMemberList('song');
+}
 async function importPptxToBulk(input){
   var file=input.files&&input.files[0];if(!file)return;
   if(_pptxImporting)return;
-  _pptxImporting=true;
+  _pptxImporting=true;_pptxCarryPages=[];_pptxCarryMembers=[];_pptxHadMeta=false;
   var label=input.closest('label');var origText=label?label.firstChild.textContent:'';
   if(label)label.firstChild.textContent='読み込み中…　';
   try{
     var buf=await file.arrayBuffer();
-    var needed=function(name){return name==='ppt/presentation.xml'||name==='ppt/_rels/presentation.xml.rels'||/^ppt\/slides\/slide\d+\.xml$/i.test(name);};
+    var needed=function(name){return /^customXml\/item\d+\.xml$/i.test(name)||name==='ppt/presentation.xml'||name==='ppt/_rels/presentation.xml.rels'||/^ppt\/slides\/slide\d+\.xml$/i.test(name);};
     var entries=await _zipExtract(buf,needed);
     console.log('[pptx import] ZIPから検出したエントリ:',Object.keys(entries));
     var dec=new TextDecoder('utf-8');
@@ -1640,11 +1667,28 @@ var slideBlocks=[];
       alert('スライドから歌詞テキストを取得できませんでした。\nタイトル以外のテキストボックスに歌詞が入力されているかご確認ください。\n'+diag+'\n\n【診断情報】\n'+debugInfo+'\n\n(この内容を共有いただくと原因特定に役立ちます)');
       return;
     }
+    // ★ このプロンプターが書き出したpptxなら、埋め込まれたパート担当情報を取り出しておく（「ページに変換」で復元される）
+    try{
+      var mk=Object.keys(entries).filter(function(n){return /^customXml\/item\d+\.xml$/i.test(n);});
+      for(var mi=0;mi<mk.length;mi++){
+        var mdoc=new DOMParser().parseFromString(dec.decode(entries[mk[mi]]),'application/xml');
+        var root=mdoc.documentElement;
+        if(root&&(root.localName||root.nodeName)==='lyricPrompter'){
+          var md=JSON.parse(root.textContent);
+          if(md&&md.songs){
+            md.songs.forEach(function(sg){(sg.pages||[]).forEach(function(p){_pptxCarryPages.push(p);});(sg.members||[]).forEach(function(m){if(!_pptxCarryMembers.some(function(x){return x.name===m.name;}))_pptxCarryMembers.push(m);});});
+            _pptxHadMeta=true;
+          }
+        }
+      }
+    }catch(e){console.warn('[pptx import] 埋め込みパート情報の読み込みに失敗',e);}
+    // ★ このプロンプター製のpptxは、曲のタイトルスライド（…「Nページ」で終わる）とセットリストの表紙（「1. 曲名」の一覧）を歌詞として取り込まない
+    if(_pptxHadMeta){slideBlocks=slideBlocks.filter(function(b){var ls=b.split('\n');if(/^\d+ページ$/.test(ls[ls.length-1]))return false;if(ls.length>1&&ls.slice(1).every(function(x){return /^\d+\.\s/.test(x);}))return false;return true;});}
     var ta=document.getElementById('bulk-input');
     var existing=ta.value.trim();
     var newText=slideBlocks.join('\n\n');
     ta.value=existing?(existing+'\n\n'+newText):newText;_bulkDirty=true;
-    alert(slideBlocks.length+'枚のスライドを歌詞一括入力欄に挿入しました。内容を確認して「ページに変換」を押してください。');
+    alert(slideBlocks.length+'枚のスライドを歌詞一括入力欄に挿入しました。'+(_pptxHadMeta?'\nパート担当の情報も読み込みました。':'')+'内容を確認して「ページに変換」を押してください。');
   }catch(e){
     console.error('[pptx import] エラー:',e);
     alert('PowerPointファイルの読み込みに失敗しました。\n'+(e&&e.message?e.message:e));
@@ -1931,7 +1975,6 @@ function renderPageList(){
 function addLine(pi){editPages[pi].lines.push({parts:[],lyric:''});renderPageList();renderPreview();}
 function removeLine(pi,li){if(editPages[pi].lines.length<=1)return;editPages[pi].lines.splice(li,1);renderPageList();renderPreview();}
 function addPage(){editPages.push({type:'lyric',lines:[{parts:[],lyric:''}]});previewPage=editPages.length-1;renderPageList();renderPreview();}
-function addInterlude(){editPages.push({type:'interlude',lines:[]});previewPage=editPages.length-1;renderPageList();renderPreview();}
 function removePage(i){if(editPages.length<=1)return;editPages.splice(i,1);if(previewPage>=editPages.length)previewPage=editPages.length-1;renderPageList();renderPreview();}
 
 // 歌詞が1行も無い通常ページ1枚だけ → ページ無しとして扱う（タイトルだけ追加した曲に真っ黒なページが付く不具合の対策）
